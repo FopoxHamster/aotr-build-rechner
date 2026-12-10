@@ -468,7 +468,7 @@ const STATS={
   hp:{n:'Max HP (flach)',u:''}, hpPct:{n:'Max HP',u:'%'}, regen:{n:'HP-Regen',u:'%'}, regenFlat:{n:'HP-Regen (flach)',u:''},
   dr:{n:'Schadensreduktion',u:'%'}, inj:{n:'Weniger Verletzungen',u:'%'}, ignInj:{n:'Ignorierte Verletzungen',u:''}, bandage:{n:'Extra-Bandagen',u:''},
   titan:{n:'Titan-Stats',u:'%'}, shDmg:{n:'Shifter-Schaden',u:'%'}, awk:{n:'Awakening-Rate',u:'%'},
-  cdr:{n:'Cooldown-Reduktion',u:'%'}, luck:{n:'Luck',u:'%'}, xp:{n:'EXP',u:'%'}, gold:{n:'Gold',u:'%'}, dash:{n:'Boost-Dashes',u:''}
+  cdr:{n:'Cooldown-Reduktion',u:'%'}, skDmg:{n:'Blade-Skill-Schaden',u:'%'}, luck:{n:'Luck',u:'%'}, xp:{n:'EXP',u:'%'}, gold:{n:'Gold',u:'%'}, dash:{n:'Boost-Dashes',u:''}
 };
 
 const PERKS=[
@@ -608,7 +608,7 @@ const MEMS=[
 {n:'Crescendo',y:'off',st:1,t:'B',g:['odm','sup'],x:'+20 % Schaden gegen betäubte Titanen.'},
 {n:'Blitzblade',y:'off',st:1,t:'C',g:['blade'],x:'M1 gedrückt halten erhöht den Schaden.'},
 {n:'Swiftshot',y:'off',st:1,t:'C',g:['odm','ts','farm'],x:'25 % schnelleres Nachfüllen.'},
-{n:'Assassin',y:'off',st:3,t:'SS',s:{cdr:15},g:['blade','odm'],x:'Blade-Skills +25 % Schaden, Skill-Cooldown −15 %.'},
+{n:'Assassin',y:'off',st:3,t:'SS',s:{cdr:15,skDmg:25},g:['blade','odm'],x:'Blade-Skills +25 % Schaden, Skill-Cooldown −15 %.'},
 {n:'Amputation',y:'off',st:3,t:'D',g:['blade'],x:'Crits auf Limbs (keine Bosse) stoppen deren Regeneration.'},
 {n:'Stormcharged',y:'off',st:2,t:'B',g:['shift'],x:'+3 % Schaden pro Shifter im Match.'},
 {n:'Overslash',y:'off',st:4,t:'SS',g:['odm','farm','blade'],x:'30 % des überschüssigen Finishing-Schadens treffen Titanen im 100-m-Radius (5 s Cooldown).'},
@@ -996,7 +996,7 @@ function evalBuild(fn,perks,ctx,detail){
   const lnM=.4*lp('spd')+.25*lp('ctl')+.2*lp('gas')+.15*lp('rng')+.2*Math.log(1+T('gasKill')/20);
   const sh=canSh(f),shifts=sh?shiftsMax+ctx.shiftsAdd:0;
   const lnH=sh?Math.log(Math.max(.05,(1+T('titan')/100)*(1+T('shDmg')/100)))+.3*lp('awk')+.15*Math.log(Math.max(1,shifts)):0;
-  const lnC=noSkills?0:-Math.log(1-Math.min(80,Math.max(0,T('cdr')))/100);
+  const lnC=noSkills?0:-Math.log(1-Math.min(80,Math.max(0,T('cdr')))/100)+(a==='ts'?0:Math.log(1+Math.max(0,T('skDmg'))/100));
   const lnB=Math.log(1+Math.max(0,T('dur')+2*T('cons'))/100);
   const lnE=.5*lp('luck')+.3*lp('gold')+.3*lp('xp');
   const w=PW[a];
