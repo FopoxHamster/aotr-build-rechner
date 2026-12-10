@@ -896,6 +896,7 @@ const slotTxt=sl=>CATS.filter(c=>sl[c]).map(c=>`+${sl[c]} ${CAT[c]}`).join(' · 
 
 /* ================= SKILL-BAUM ================= */
 const memSlots=()=>PRE[S.prestige].mem;
+const legOK=m=>{const M=MEM[m];return !!M&&!(M.leg&&M.y!=='core'&&!(CUR.tree&&CUR.tree.cap&&CUR.tree.cap[M.y]));};
 const helosMax=()=>20+(S.arts||[]).reduce((a,x)=>a+((ART[x.a]&&ART[x.a].helos)||0),0);
 const capLvl=()=>PRE[S.prestige].cap;
 function basePaths(fn){const x=FAMX[fn]&&FAMX[fn][S.arch];return Object.assign({},ARCH[S.arch].tree,(x&&x.tree)||{});}
@@ -903,15 +904,22 @@ function critCapped(){const m=CUR.sol&&CUR.sol.m;if(!m||!CUR.tree||m.tyrAdd>0)re
 function recPaths(fn){const r=basePaths(fn);if(r.off==='R'&&critCapped())r.off='L';return r;}
 function recWhy(fn){return basePaths(fn).off==='R'&&critCapped()?'Offense links statt rechts: Du hast ohne Skill-Baum schon 100 % Crit-Chance, die Crit-Chance-Knoten rechts wären verschenkt. Links gibt es dafür +30 % Schaden.':'';}
 function treeFam(){const pick=(CUR.sol&&CUR.sol.best.fn)||S.famLock||S.fams[0];return FAM[pick]?pick:'Reeves';}
+function rushTrees(){
+  const r=new Set();S.inv.forEach(x=>{const p=PERK[x.n];if(p&&p.r==='D'&&p.c!=='core'&&!(p.only&&((p.only==='ts')!==(S.arch==='ts'))))r.add(p.c);});
+  S.mems.slice(0,memSlots()).forEach(m=>{const M=MEM[m];if(M&&M.leg&&M.y!=='core')r.add(M.y);});
+  return r;
+}
 function treePlan(){
   const order=ARCH[S.arch].order,paths=S.tree.paths,plan=[];
   const fn=treeFam();setFamTree(fn);const bar=new Set(barFor(fn)),done=new Set();
   const push=(t,seg,i,nd)=>{const id=t+':'+seg+':'+i;if(!done.has(id)){done.add(id);plan.push({t,seg,i,nd});}};
   // Familien-Baum zuerst: Wurzel, Extra-Slots (7 SP für einen ganzen Perk), Skills der Leiste
   const FT=TREES.fam;if(FT){push('fam','base',0,FT.base[0]);FT.base.forEach((nd,i)=>{if(nd.k==='slot')push('fam','base',i,nd);});FT.base.forEach((nd,i)=>{if(bar.has(nd.n))push('fam','base',i,nd);});}
+  const upTo=(t,lastBase,lastPath)=>{const b=TREES[t].base;for(let i=0;i<=lastBase;i++)push(t,'base',i,b[i]);TREES[t][paths[t]].nodes.forEach((nd,i)=>{if(i<=lastPath)push(t,paths[t],i,nd);});};
+  // Variante "Capstone zuerst": Divine-Perks und legendäre Memories wirken erst mit dem Capstone ihres Baums
+  if(CUR.rush)order.forEach(t=>{if(rushTrees().has(t)){const b=TREES[t].base,si=b.findIndex(n=>n.k==='slot');for(let i=0;i<=si;i++)push(t,'base',i,b[i]);upTo(t,b.length-1,TREES[t][paths[t]].nodes.length-1);}});
   order.forEach(t=>{const b=TREES[t].base,si=b.findIndex(n=>n.k==='slot');for(let i=0;i<=si;i++)push(t,'base',i,b[i]);});
   // danach zuerst alles bis zu den Skills der Meta-Leiste, dann den Rest
-  const upTo=(t,lastBase,lastPath)=>{const b=TREES[t].base;for(let i=0;i<=lastBase;i++)push(t,'base',i,b[i]);TREES[t][paths[t]].nodes.forEach((nd,i)=>{if(i<=lastPath)push(t,paths[t],i,nd);});};
   order.forEach(t=>{const b=TREES[t].base,pn=TREES[t][paths[t]].nodes;
     const lp=pn.reduce((m,nd,i)=>bar.has(nd.n)?i:m,-1),lb=b.reduce((m,nd,i)=>bar.has(nd.n)?i:m,-1);
     if(lp>=0)upTo(t,b.length-1,lp);else if(lb>=0)upTo(t,lb,-1);});
@@ -945,7 +953,7 @@ function treeAllocTap(){
 function makeCtx(noGear){
   const base={},src=[];
   const add=(k,v,s)=>{if(!v||!isFinite(v))return;if(k==='odmAll'){ODM5.forEach(x=>add(x,v,s));return;}base[k]=(base[k]||0)+v;src.push([k,s,v]);};
-  const mems=S.mems.slice(0,memSlots()).filter(m=>m&&MEM[m]);
+  const mems=S.mems.slice(0,memSlots()).filter(m=>m&&MEM[m]&&legOK(m));
   mems.forEach(m=>{const M=MEM[m];if(M.s)for(const k in M.s)add(k,M.s[k],'Memory '+m);});
   let shiftsAdd=0;
   S.arts.forEach(a=>{const A=ART[a.a];if(!A)return;for(const k in A.s)add(k,A.s[k],'Artefakt '+A.n);if(A.add)shiftsAdd+=A.add;a.s.forEach(x=>{if(x.k&&+x.v)add(x.k,+x.v,'Substat '+A.n);});});
@@ -1098,6 +1106,7 @@ function analyze(sol){
     todo.push({p:'hi',t:`${fn}-Familien-Slots freischalten`,b:(FTREE[fn]?`${fl.map(c=>CAT[c]).join(', ')}: je 7 SP im ${fn}-Familienbaum. Im Tab Skill-Baum antippen, was du schon hast.`:`${fl.map(c=>CAT[c]).join(', ')} im ${fn}-Familienbaum. Bis dahin plant der Rechner nur mit deinen offenen Slots. Schon frei? Auf der Übersicht beim Slot „Ist frei“ antippen.`)+(alt&&alt.g>1?` Solange wäre ${alt.fn} ${fmtGain(alt.g)} stärker.`:'')});}
   const n=memSlots();
   if(n){const wantM=idealMems(fn,n),have=S.mems.slice(0,n);const filled=have.filter(Boolean).length;
+    const noCap=have.filter(x=>x&&MEM[x]&&!legOK(x));if(noCap.length){const ty=[...new Set(noCap.map(x=>MTYPE[MEM[x].y]))].join(' und ');todo.push({p:'hi',t:`${ty}-Capstone holen`,b:`${noCap.join(' und ')} ${noCap.length>1?'wirken':'wirkt'} erst mit dem ${ty}-Capstone im Skill-Baum. Bis dahin zählt der Rechner ${noCap.length>1?'sie':'sie'} nicht mit.`});}
     if(filled<n)todo.push({p:'hi',t:'Memory-Slots füllen',b:`${n-filled} von ${n} Slots sind leer. Mit Prestige Scrolls rollen; nach 20 Scrolls ist ein 3★+ garantiert. Ziel: ${wantM.filter(x=>!have.includes(x)).slice(0,3).join(', ')}.`});
     const weak=have.filter(x=>x&&!wantM.includes(x)&&memScore(MEM[x],a,f)<TS.A*.85);
     if(weak.length)todo.push({p:'mid',t:'Memories rerollen',b:`${weak.join(', ')} ${weak.length>1?'sind':'ist'} für ${ARCH[a].n} schwach. Ziel: ${wantM.filter(x=>!have.includes(x)).slice(0,3).join(', ')}. Lazurite- und Amethyst-Tickets erhöhen die Chance auf seltene Memories.`});}
@@ -1148,6 +1157,9 @@ function renderAll(){
   calibrate();
   CUR.sol=solve();
   if(CUR.sol.best.fn!==tf){CUR.tree=treeAlloc();CUR.sol=solve();}
+  // Lohnt es sich, den Capstone für Divine-Perks/legendäre Memories vor den anderen Perk-Slots zu holen?
+  CUR.rush=false;
+  if(S.tree.mode!=='tap'){const rt=[...rushTrees()];if(rt.length&&rt.some(t=>!CUR.tree.cap[t])){const keep={tree:CUR.tree,sol:CUR.sol};CUR.rush=true;CUR.tree=treeAlloc();CUR.sol=solve();if(CUR.sol.best.power<=keep.sol.best.power+1e-9){CUR.rush=false;CUR.tree=keep.tree;CUR.sol=keep.sol;}}}
   const v=view();
   document.querySelectorAll('#tabs a').forEach(a=>{if(a.dataset.tab===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
   document.querySelectorAll('.view').forEach(s=>{s.hidden=s.id!=='view-'+v;});
@@ -1584,6 +1596,7 @@ function renderTree(){
    ${tr.tap?`<p class="nextup">${nxt.length?`<b>Mit deinen ${tr.free} freien SP jetzt kaufen:</b> ${nxt.map(esc).join(' → ')}`:(tr.rest?`<b>Als Nächstes:</b> ${esc(nodeById(tr.plan.map(it=>it.t+':'+it.seg+':'+it.i).find(id=>!tr.bought.has(id))).nd.n)} (${tr.free?'deine '+tr.free+' SP reichen noch nicht':'trag oben deine freien SP ein'})`:'<b>Baum komplett.</b>')}</p>`:''}
    <div class="kv"><span>${tr.tap?'Gekauft':'Ausgegeben'} <b>${tr.used}${tr.tap?'':' / '+tr.budget} SP</b></span><span>Knoten <b>${tr.nodes}</b></span><span>Gold <b>${nf0.format(tr.nodes*1850)}</b></span><span>Perk-Slots <b>${['off','def','sup'].filter(t=>tr.slot[t]).map(t=>CAT[t]).join(', ')||'keine'}</b></span></div>
    ${famCtl}
+   ${CUR.rush?`<p class="help" style="margin-top:8px">Capstone zuerst: ${[...rushTrees()].map(t=>TREES[t].n).join(' und ')} geht direkt nach dem eigenen Perk-Slot bis zum Capstone, weil deine Divine-Perks bzw. legendären Memories erst damit wirken. Auf deinem Level bringt das mehr als die anderen Perk-Slots vorher.</p>`:''}
    ${recWhy(fn)?`<p class="help" style="margin-top:8px">${esc(recWhy(fn))}</p>`:''}
    ${offFree.length?`<p class="help" style="margin-top:8px">In ${offFree.map(t=>TREES[t].n).join(', ')} ist noch nicht der Meta-Pfad gewählt.</p>`:''}
    ${offLock.length?`<p class="help" style="margin-top:8px">${offLock.map(t=>`In ${TREES[t].n} hast du den ${TREES[t][S.tree.paths[t]].n}-Pfad, Meta wäre ${TREES[t][rec[t]].n}`).join('. ')}. Umskillen: 1.999 Gems.</p>`:''}</section>
