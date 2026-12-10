@@ -1,4 +1,4 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="de">
 <head>
 <meta charset="utf-8">
@@ -6,6 +6,7 @@
 <meta name="description" content="Build- und Stat-Rechner für Attack on Titan Revolution (Roblox): bestes Loadout aus deinen Perks, Upgrades, Trades und Skill-Baum.">
 <meta name="theme-color" content="#18181B">
 <title>AoTR Build-Rechner</title>
+<meta name="claude:search" content="Build- und Stat-Rechner für das Roblox-Spiel Attack on Titan Revolution. Man trägt Familien, Perks, Memories, Artefakte und Skill-Baum ein und bekommt das beste Loadout, Upgrade- und Trade-Tipps und einen Prestige-Plan. Dunkelgraue App-Oberfläche mit Tabs für Übersicht, Inventar, Skill-Baum, Wissen und Prestige.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Cinzel:wght@600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
@@ -652,7 +653,7 @@ const ARTS=[
 {n:'Female Scars',r:'Mythic',s:{},x:'Kopf/Gesicht (Female-Raid): Scars-Variante mit Shifter-Werten.',u:'Genaue Werte unbekannt.'},
 {n:'Colossal Scars',r:'Mythic',s:{},x:'Kopf/Gesicht (Colossal-Raid): Colossal-Titan-Stats und Shifts.',u:'Genaue Werte unbekannt.'},
 {n:'Scorched Cloak',r:'Mythic',s:{burn:5,regenFlat:5},x:'Hals/Umhang (Colossal-Raid): Brandschaden +5 % und ×1,1, HP-Regen +5.'},
-{n:'Feathered Bicorn',r:'Legendary',s:{},x:'Kopf (Waves-Modus): ODM-Stats und Cooldowns.',u:'Genaue Werte unbekannt.'},
+{n:'Feathered Bicorn',r:'Mythic',s:{odmAll:10},helos:5,x:'Kopf/Gesicht (Waves-Markt, 3.499 Shards): alle ODM-Stats +10 %, Dash-Cooldown −15 %, Orders ×1,1, +5 maximale Undying-Hero-Stacks (Helos, also bis 25).'},
 {n:'Crown',r:'Legendary',s:{luck:7.5},x:'Kopf/Gesicht (Achievements): Luck +7,5 %.'},
 {n:'Onyx Sheath',r:'–',s:{},x:'Achievement „Razor Edge“ (10.000.000 Gesamtschaden).'},
 {n:'Journal',r:'Rare',s:{},x:'Hals/Umhang (Attack-Raid): keine Boni.'},
@@ -895,6 +896,7 @@ const slotTxt=sl=>CATS.filter(c=>sl[c]).map(c=>`+${sl[c]} ${CAT[c]}`).join(' · 
 
 /* ================= SKILL-BAUM ================= */
 const memSlots=()=>PRE[S.prestige].mem;
+const helosMax=()=>20+(S.arts||[]).reduce((a,x)=>a+((ART[x.a]&&ART[x.a].helos)||0),0);
 const capLvl=()=>PRE[S.prestige].cap;
 function basePaths(fn){const x=FAMX[fn]&&FAMX[fn][S.arch];return Object.assign({},ARCH[S.arch].tree,(x&&x.tree)||{});}
 function critCapped(){const m=CUR.sol&&CUR.sol.m;if(!m||!CUR.tree||m.tyrAdd>0)return false;return m.ccPreCap-(CUR.tree.stats.cc||0)>=100;}
@@ -964,7 +966,7 @@ function evalBuild(fn,perks,ctx,detail){
     util+=utv(UT,p.n,a)*(0.7+0.03*l);}
   if(S.raid&&t.dmgRaid)add('dmg',t.dmgRaid,'Raid-Bonus');
   if(S.rage&&f.rage){add('odmAll',15,'Rage Mode');add('hp',125,'Rage Mode');add('regenFlat',3,'Rage Mode');}
-  if(f.helos&&S.helos>0){const n=S.helos,s='Undying Hero ×'+n;add('dmg',n,s);add('cd',n,s);add('dr',n,s);add('cc',.6*n,s);}
+  if(f.helos&&S.helos>0){const n=Math.min(S.helos,helosMax()),s='Undying Hero ×'+n;add('dmg',n,s);add('cd',n,s);add('dr',n,s);add('cc',.6*n,s);}
   util+=utv(FUT,f.n,a);
   const T=k=>t[k]||0;
   let cc=+S.base.cc+T('cc'),cd=+S.base.cd+T('cd'),dmg=T('dmg'),bfAdd=0,tyrAdd=0;
@@ -1404,7 +1406,7 @@ function renderInputs(){
       <div class="fld"><span class="lbl">Kampflage</span>
        <label class="sw"><input type="checkbox" id="raidSw" data-ch="raid" ${S.raid?'checked':''}> Im Raid</label>
        ${S.fams.some(x=>FAM[x].rage)?`<label class="sw"><input type="checkbox" id="rageSw" data-ch="rage" ${S.rage?'checked':''}> Rage Mode aktiv</label>`:''}
-       ${S.fams.includes('Helos')?`<div class="rng"><label for="helosR">Undying Hero</label><input type="range" id="helosR" min="0" max="20" value="${S.helos}" data-ch="helos" data-out="helosO"><output id="helosO">${S.helos}</output></div>`:''}
+       ${S.fams.includes('Helos')?`<div class="rng"><label for="helosR">Undying Hero</label><input type="range" id="helosR" min="0" max="${helosMax()}" value="${Math.min(S.helos,helosMax())}" data-ch="helos" data-out="helosO"><output id="helosO">${Math.min(S.helos,helosMax())}</output></div>`:''}
        ${S.mems.slice(0,n).includes('Quakestrike')?`<div class="rng"><label for="quakeR">Quakestrike</label><input type="range" id="quakeR" min="0" max="50" value="${S.quake}" data-ch="quake" data-out="quakeO"><output id="quakeO">${S.quake}</output></div>`:''}</div>
       <div class="fld"><span class="lbl">Grundwerte</span>
        <div class="rowgap"><label class="fld"><span class="lbl">Crit-Chance %${S.gear.cc.cal!=null?' ✓':''}</span><input id="bcc" type="number" step="0.5" value="${S.base.cc}" data-ch="base" data-k="cc" style="width:6.5em"></label><label class="fld"><span class="lbl">Crit-Schaden %${S.gear.cd.cal!=null?' ✓':''}</span><input id="bcd" type="number" step="5" value="${S.base.cd}" data-ch="base" data-k="cd" style="width:6.5em"></label><label class="fld"><span class="lbl">HP</span><input id="bhp" type="number" step="5" value="${S.base.hp}" data-ch="base" data-k="hp" style="width:6.5em"></label><label class="fld"><span class="lbl">Speed % ohne Gear</span><input id="bspd" type="number" step="5" value="${S.base.spd}" data-ch="base" data-k="spd" style="width:6.5em"></label></div></div>
