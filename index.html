@@ -113,6 +113,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
 .chip{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;border:1px solid transparent;background:var(--sunk);font-size:.78rem;font-weight:500;white-space:nowrap;color:var(--ink2)}
 .chip.ok{background:var(--good-soft);color:var(--good)}
 .chip.miss{background:transparent;border:1px dashed var(--line2)}
+.chip.need{background:var(--warn-soft);color:var(--warn);white-space:normal}
 .tag{display:inline-flex;align-items:center;font-size:.72rem;font-weight:500;padding:1px 8px;border-radius:999px;white-space:nowrap}
 .tag.in{background:var(--good-soft);color:var(--good)}
 .tag.eq{border:0;background:var(--sunk);color:var(--ink3);cursor:pointer;font:inherit;font-size:.72rem}
@@ -1399,7 +1400,7 @@ function renderResult(){
   const groups={};(m.src||[]).forEach(([k,s,v])=>{(groups[k]=groups[k]||[]).push([s,v]);});
   const statHtml=Object.keys(STATS).filter(k=>groups[k]).map(k=>{const tot=groups[k].reduce((x,y)=>x+y[1],0);if(Math.abs(tot)<.001)return '';return `<div class="statrow"><span>${STATS[k].n}</span><span class="${tot<0?'neg':''}">${fmtStat(k,tot)}</span></div><div class="statsrc">${groups[k].map(g=>`${esc(g[0])} ${fmtStat(k,g[1])}`).join(' · ')}</div>`;}).join('');
   const paths=recPaths(best.fn),ownedN=new Set(sol.cands.map(c=>c.n));
-  const idealTiles=CATS.map(c=>ideal.sel[c].map(x=>x?`<div class="slot" style="--rc:var(--r-${x.p.r})"><div class="s-h">${ICON[c]}<span>${CAT[c]}</span></div><div class="s-n">${esc(x.n)}</div><div class="s-r"><i class="gem"></i>${RAR[x.p.r]}</div>${ownedN.has(x.n)?'<span class="chip ok">hast du</span>':'<span class="chip miss">fehlt</span>'}</div>`:'').join('')).join('');
+  const idealTiles=CATS.map(c=>ideal.sel[c].map(x=>x?`<div class="slot" style="--rc:var(--r-${x.p.r})"><div class="s-h">${ICON[c]}<span>${CAT[c]}</span></div><div class="s-n">${esc(x.n)}</div><div class="s-r"><i class="gem"></i>${RAR[x.p.r]}</div>${ownedN.has(x.n)?(x.p.r==='D'&&c!=='core'&&!(CUR.tree.cap&&CUR.tree.cap[c])?`<span class="chip need" title="Divine-Perks wirken außerhalb vom Core nur im Baum-Slot mit Capstone">hast du, braucht ${CAT[c]}-Capstone</span>`:'<span class="chip ok">hast du</span>'):'<span class="chip miss">fehlt</span>'}</div>`:'').join('')).join('');
   $('detail').innerHTML=`<div class="xps">
    <details class="card xp" id="xpAct"${UI.xpAct?' open':''}><summary><h3>Alle Schritte</h3><small class="muted">Leveln, Verfüttern, Traden, To-do</small></summary><div class="xpb">
    <div class="acts"><div class="seg" role="tablist">
