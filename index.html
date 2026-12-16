@@ -413,6 +413,14 @@ details.slotdd>summary{cursor:pointer;font-size:.86rem;font-weight:500;color:var
 .src{margin:0;padding-left:18px;font-size:.86rem;display:flex;flex-direction:column;gap:4px}
 footer{color:var(--ink3);font-size:.78rem;text-align:center;padding-top:8px}
 .spinfo{font-size:.88rem;color:var(--ink2)}
+input[type=checkbox],input[type=radio],input[type=range]{accent-color:var(--accent)}
+.dcl{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:2px;max-height:320px;overflow:auto}
+.dcl .dcg{font-size:.8rem;font-weight:600;color:var(--ink2);padding:8px 0 2px}
+.dcl .sw{justify-content:flex-start;padding:3px 0}
+.dcl .sw small{margin-left:auto;padding-left:10px;white-space:nowrap}
+#dcTxt{min-height:180px}
+.dcbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px}
+.dcbar .warn{color:var(--warn)}
 .itsum{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 .itsum .k{background:var(--sunk);border-radius:16px;padding:12px 14px}
 .itsum .k b{display:block;font-size:1.4rem;font-weight:600;margin:2px 0}
@@ -923,7 +931,7 @@ const IDB=(()=>{const [head,body]=IDB_RAW.split('\nITEMS\n');const hl=head.split
     const it={id,name:f[0],c,src:cats[c]||'',g:g4[c]||'Sonstiges',r:rars[+f[2]]||'',rk:RK[rars[+f[2]]]||'C',v:+f[3]||0,d:+f[4]||0,p:+f[5]||0,img,oc:f[7]==='oc'};
     by[id]=it;list.push(it);});
   return {upd:m?m[1]:'',sk:m?+m[2]:2.5,vk:m?+m[3]:900,by,list,groups:GRP.map(x=>x[0])};})();
-const BLANK={v:2,items:{},wish:{},example:false,arch:'odm',prestige:0,level:1,fams:[],famLock:'',inv:[],mems:[],arts:[{a:'',s:[{k:'',v:0},{k:'',v:0}]},{a:'',s:[{k:'',v:0},{k:'',v:0}]}],talents:[],tree:{budget:0,paths:{sup:'R',off:'R',def:'R'},mode:'tap',own:[],free:0},base:{cc:5,cd:50,hp:100,spd:100},raid:false,rage:false,helos:0,quake:0,xpNow:0,xph:200000,titan:false,slots:{},famN:{},famUnl:{},gear:{}};
+const BLANK={v:2,items:{},wish:{},dcSel:{},dcVal:false,dcWish:true,example:false,arch:'odm',prestige:0,level:1,fams:[],famLock:'',inv:[],mems:[],arts:[{a:'',s:[{k:'',v:0},{k:'',v:0}]},{a:'',s:[{k:'',v:0},{k:'',v:0}]}],talents:[],tree:{budget:0,paths:{sup:'R',off:'R',def:'R'},mode:'tap',own:[],free:0},base:{cc:5,cd:50,hp:100,spd:100},raid:false,rage:false,helos:0,quake:0,xpNow:0,xph:200000,titan:false,slots:{},famN:{},famUnl:{},gear:{}};
 const clone=o=>JSON.parse(JSON.stringify(o));
 function fix(o){
   if(o&&o.v===1){o=Object.assign({},o,{v:2,fams:o.family?[o.family]:[]});}
@@ -933,6 +941,7 @@ function fix(o){
   r.tree.userPath=r.tree.userPath&&typeof r.tree.userPath==='object'?r.tree.userPath:{};
   const fo={};if(r.tree.famOwn&&typeof r.tree.famOwn==='object')for(const n in r.tree.famOwn){if(FTREE[n]&&Array.isArray(r.tree.famOwn[n]))fo[n]=[...new Set(r.tree.famOwn[n].map(Number).filter(i=>i>=0&&i<FTREE[n].length))];}r.tree.famOwn=fo;
   const cleanQ=o2=>{const q={};if(o2&&typeof o2==='object')for(const k in o2){const n=Math.round(+o2[k]||0);if(IDB.by[k]&&n>0)q[k]=Math.min(n,999999);}return q;};r.items=cleanQ(r.items);r.wish=cleanQ(r.wish);r.itAuto=r.itAuto!==false;
+  {const d={};if(r.dcSel&&typeof r.dcSel==='object')for(const k in r.dcSel)if(typeof r.dcSel[k]==='boolean'&&k.length<200)d[k]=r.dcSel[k];r.dcSel=d;r.dcVal=!!r.dcVal;r.dcWish=r.dcWish!==false;}
   r.tree.own=[...new Set((Array.isArray(r.tree.own)?r.tree.own:[]).filter(nodeById))];r.tree.free=Math.max(0,Math.round(+r.tree.free||0));
   r.base=Object.assign(clone(BLANK.base),o.base||{});
   if(!Array.isArray(r.arts)||r.arts.length<2)r.arts=clone(BLANK.arts);
@@ -1482,7 +1491,7 @@ function renderInputs(){
   const gearTbl=`<table class="geartab"><thead><tr><th>Stat</th><th>Stufe</th><th>Im Spiel</th><th class="num">Grundwert</th></tr></thead><tbody>${(()=>{const nx=gearNext();return gearPrio().map(k=>{const x=S.gear[k],dv=CUR.gearD&&CUR.gearD[k],crit=k==='cc'||k==='cd';return `<tr${nx&&nx.k===k?' class="nx"':''}><th scope="row">${gearName(k)}<small>${x.g<15?'nächste '+nf0.format(GCOST[x.g])+' G':(x.g===15?'A+':'S-')}</small></th><td><select data-ch="gearG" data-k="${k}" aria-label="${gearName(k)} Stufe">${GR.map((g,i)=>`<option value="${i}"${x.g===i?' selected':''}>${g}</option>`).join('')}</select></td><td>${crit?`<input type="text" inputmode="decimal" id="gearW-${k}" data-ch="gearW" data-k="${k}" value="${x.w!==''?String(x.w).replace('.',','):(x.read!=null?String(x.read).replace('.',','):'')}" placeholder="z. B. 71,3" aria-label="${gearName(k)} in Prozent, wie im Spiel angezeigt" style="width:6.5em">`:'<span class="muted">–</span>'}</td><td class="num">${crit?(()=>{const c=(UI.cal||{})[k];if(x.w!==''&&c&&c.st==='cap')return '<span class="neg" title="100 % ist der Deckel, davon lässt sich nichts zurückrechnen. Lies den Wert mit einem Build unter 100 % ab, z. B. ohne Wind Rhapsody.">gedeckelt</span>';if(x.w!==''&&c&&c.st==='bad')return `<span class="neg" title="Mit den Perks, die als „im Spiel“ markiert sind, kommt der Rechner schon auf ${c.model==null?'mehr':nf1.format(c.model)+' %'}.">passt nicht</span>`;const stale=x.cal!=null&&x.cal!==x.g;return `<span title="${x.cal!=null?'aus dem Spiel übernommen bei Stufe '+GR[x.cal]:'geschätzt, noch nicht abgelesen'}">${nf1.format(+S.base[k])} %${x.cal!=null?(stale?' · neu ablesen':' ✓'):' ≈'}</span>`;})():'–'}</td></tr>`;}).join('');})()}</tbody></table>`;
   const gearWarn=['cc','cd'].some(k=>S.gear[k].w!==''&&(UI.cal||{})[k]&&UI.cal[k].st!=='ok')&&!S.inv.some(x=>x.on)?`<p class="warnline">Welche Perks hast du beim Ablesen getragen? In der Perk-Liste auf „im Spiel“ tippen. <button class="btn sm" data-act="equipBest">Das empfohlene Build</button></p>`:'';
   $('inputs').innerHTML=`
-   <section class="card invhead"><span class="big num">${nf0.format(sol.m.score)}</span><div><b>${esc(sol.noFam?'Ohne Familie':best.fn)}</b> <span class="muted">· ${esc(ARCH[S.arch].n)}</span><div class="muted" style="font-size:.82rem">${selList(best.sel).map(x=>esc(x.n)).join(' · ')||'noch kein Loadout'}</div></div><a class="lnk" href="#items" title="Gesamtwert deiner Items">Wert: ${fmtK(itTotals().all)} Keys</a><a class="lnk" href="#build">Zur Übersicht</a></section>
+   <section class="card invhead"><span class="big num">${nf0.format(sol.m.score)}</span><div><b>${esc(sol.noFam?'Ohne Familie':best.fn)}</b> <span class="muted">· ${esc(ARCH[S.arch].n)}</span><div class="muted" style="font-size:.82rem">${selList(best.sel).map(x=>esc(x.n)).join(' · ')||'noch kein Loadout'}</div></div><a class="lnk" href="#items" title="Gesamtwert deiner Items">Wert: ${fmtK(itTotals().all)} Keys</a><button class="lnk" data-act="toDc">Trade-Liste für Discord</button><a class="lnk" href="#build">Zur Übersicht</a></section>
    <div class="invgrid">
     <div class="ig-a">
      <section class="card"><div class="card-h"><h2>Profil</h2></div>
@@ -1781,6 +1790,41 @@ function itQtyRows(map,kind){const rows=Object.entries(map).map(([id,q])=>({it:I
     <input class="itq" type="number" min="0" value="${q}" data-ch="itQty" data-id="${esc(it.id)}" data-l="${kind}" aria-label="Anzahl ${esc(it.id)}">
     <div class="itv">${it.oc?'OC':fmtK(itVal(it)*q)}<small>Keys</small></div>
     <button class="x" data-act="itRm" data-id="${esc(it.id)}" data-l="${kind}" aria-label="${esc(it.id)} entfernen">×</button></li>`).join('');}
+/* Trade-Liste für Discord */
+const DC_CUR=new Set(["Emperor's Key",'Memory Scroll']);
+const fmtKe=v=>{v=+v||0;return v>=1000?(Math.round(v/100)/10+'k').replace('.0k','k'):String(Math.round(v*10)/10);};
+function dcCands(){
+  const out=[],best=CUR.sol&&CUR.sol.best,by=(a,b)=>b.v*b.q-a.v*a.q||a.n.localeCompare(b.n);
+  const it=Object.entries(S.items).map(([id,q])=>{const x=IDB.by[id];return x&&q>0?{k:(DC_CUR.has(id)?'c:':'i:')+id,g:DC_CUR.has(id)?'Adds':'Items',n:id,q,v:itVal(x),def:!DC_CUR.has(id)}:null;}).filter(Boolean);
+  it.filter(c=>c.g==='Items').sort(by).forEach(c=>out.push(c));
+  Object.entries(S.famN||{}).map(([n,c])=>({k:'f:'+n,g:'Familien',n,q:c-(best&&best.fn===n?1:0),v:IDB.by[n]?itVal(IDB.by[n]):0,def:true})).filter(c=>c.q>0).sort(by).forEach(c=>out.push(c));
+  const used={};if(best)selList(best.sel).forEach(x=>{const k=x.n+'|'+x.l;used[k]=(used[k]||0)+1;});
+  const pc={};S.inv.forEach(x=>{const k=x.n+'|'+x.l;if(used[k]){used[k]--;return;}const nm=`${x.n} +${x.l}`,id=perkItemId(x);pc[nm]=pc[nm]||{k:'p:'+nm,g:'Perks',n:nm,q:0,v:id&&IDB.by[id]?itVal(IDB.by[id]):0,def:true};pc[nm].q++;});
+  Object.values(pc).sort(by).forEach(c=>out.push(c));
+  it.filter(c=>c.g==='Adds').forEach(c=>out.push(c));
+  return out;
+}
+const dcOn=c=>S.dcSel[c.k]!=null?S.dcSel[c.k]:c.def;
+function dcText(){
+  const C=dcCands().filter(dcOn),V=S.dcVal,val=c=>V&&c.v?` (${fmtKe(c.v*c.q)} keys)`:'';
+  const main=C.filter(c=>c.g!=='Adds'),adds=C.filter(c=>c.g==='Adds');
+  const L=[];
+  if(main.length||adds.length){L.push('**[H] Trading**');main.forEach(c=>L.push(`- ${c.n}${c.q>1?' x'+c.q:''}${val(c)}`));
+    if(adds.length)L.push(`- Adds: ${adds.map(c=>c.q+' '+(c.n==='Memory Scroll'?'Scrolls':"Emperor's Keys")).join(', ')}`);}
+  const W=Object.entries(S.wish).filter(([id])=>IDB.by[id]);
+  if(S.dcWish&&W.length){if(L.length)L.push('');L.push('**[W] Looking for**');W.forEach(([id,q])=>L.push(`- ${id}${q>1?' x'+q:''}${V?` (${fmtKe(itVal(IDB.by[id])*q)} keys)`:''}`));}
+  if(V&&main.length){const sum=C.reduce((a,c)=>a+c.v*c.q,0);L.push('',`Total ≈ ${fmtKe(sum)} keys (values: aotrevolution.com, ${IDB.upd})`);}
+  return L.join('\n');
+}
+function dcCard(){
+  const C=dcCands(),on=C.filter(dcOn).length,txt=dcText(),len=[...txt].length;
+  const grp=['Items','Familien','Perks','Adds'].map(g=>{const xs=C.filter(c=>c.g===g);return xs.length?`<li class="dcg">${g==='Adds'?'Keys und Scrolls':g}</li>`+xs.map(c=>`<li><label class="sw"><input type="checkbox" data-ch="dcSel" data-k="${esc(c.k)}" ${dcOn(c)?'checked':''}><span>${esc(c.n)}${c.q>1?' ×'+c.q:''}</span><small class="muted">${c.v?fmtK(c.v*c.q)+' Keys':''}</small></label></li>`).join(''):'';}).join('');
+  return `<section class="card" id="dcCard"><div class="card-h"><h2>Für Discord</h2><small class="muted">${on} von ${C.length} drin</small></div>
+   ${C.length||Object.keys(S.wish).length?`<div class="rowgap" style="margin-bottom:10px"><label class="sw"><input type="checkbox" data-ch="dcVal" ${S.dcVal?'checked':''}> Werte in Keys</label><label class="sw"><input type="checkbox" data-ch="dcWish" ${S.dcWish?'checked':''}> Wishlist als „Looking for“</label></div>
+   ${C.length?`<details class="hx" id="dcPick"${UI.dcPick?' open':''} style="margin-bottom:12px"><summary>Was rein soll</summary><ul class="dcl">${grp}</ul></details>`:''}
+   <textarea id="dcTxt" rows="9" aria-label="Trade-Liste für Discord">${esc(txt)}</textarea>
+   <div class="dcbar"><button class="btn pri" data-act="dcCopy">Kopieren</button><small class="${len>2000?'warn':'muted'}">${nf0.format(len)} / 2.000 Zeichen${len>2000?', zu lang für eine Nachricht ohne Nitro':''}</small></div>`:`<p class="muted">Trag unter „Mein Inventar“ Items ein, dann steht hier deine Trade-Liste.</p>`}</section>`;
+}
 function renderItems(){const T=itTotals(),vk=IDB.vk,au=itAutoRows();
   const diff=T.wish-T.all;
   const chips=['Alle',...IDB.groups].map(g=>`<button data-act="itGrp" data-v="${esc(g)}" aria-pressed="${(UI.itg||'Alle')===g}">${esc(g)}</button>`).join('');
@@ -1804,6 +1848,7 @@ function renderItems(){const T=itTotals(),vk=IDB.vk,au=itAutoRows();
      <ul class="itlist">${itQtyRows(S.items,'inv')}</ul></section>
     <section class="card"><div class="card-h"><h2>Wishlist</h2><small>${fmtK(T.wish)} Keys</small></div>
      <ul class="itlist">${itQtyRows(S.wish,'wish')}</ul></section>
+    ${dcCard()}
     <details class="card more"${UI.itAutoOpen?' open':''} id="itAutoBox"><summary><h2>Aus deinem Build</h2><small class="muted">${S.itAuto?fmtK(T.au)+' Keys':'nicht mitgezählt'}</small></summary><div class="more-body">
      <label class="sw"><input type="checkbox" data-ch="itAuto" ${S.itAuto?'checked':''}> Perks, Familien und Artefakte aus dem Inventar-Tab mitzählen</label>
      <ul class="itlist">${au.length?au.map(r=>{const it=IDB.by[r.id];return `<li class="itrow">${itIcon(it)}<div class="itn"><b>${esc(r.q>1?r.q+'× ':'')}${esc(it.id)}</b><small>${esc(r.why)}</small></div><div class="itv">${fmtK(itVal(it)*r.q)}<small>Keys</small></div></li>`;}).join(''):'<li class="empty">Nichts gefunden.</li>'}</ul>
@@ -1870,6 +1915,10 @@ document.addEventListener('click',e=>{
    case 'itRm':delete (d.l==='wish'?S.wish:S.items)[d.id];break;
    case 'itGrp':UI.itg=d.v;UI.itLim=40;break;
    case 'itMore':UI.itLim=(UI.itLim||40)+60;break;
+   case 'dcCopy':{const ta=$('dcTxt');if(!ta)return;const v=ta.value,done=ok=>{t.textContent=ok?'Kopiert':'Markiert, jetzt Strg+C';setTimeout(()=>{if(t.isConnected)t.textContent='Kopieren';},1800);};
+    const fb=()=>{ta.focus();ta.select();let ok=false;try{ok=document.execCommand('copy');}catch(err){}done(ok);};
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(v).then(()=>done(true),fb);else fb();return;}
+   case 'toDc':{location.hash='#items';setTimeout(()=>{const c=$('dcCard');if(c)c.scrollIntoView({behavior:'smooth',block:'start'});},80);return;}
    case 'import':{const m=$('importMsg');try{const o=decode($('codeIn').value);if(!o||(o.v!==1&&o.v!==2))throw 0;S=fix(o);S.example=false;m.textContent='Build geladen.';m.style.color='var(--good)';}catch(err){m.textContent='Der Code ist ungültig. Kopiere ihn vollständig aus dem Feld „Dein Code“.';m.style.color='var(--bad)';return;}break;}
    default:return;
   }
@@ -1900,6 +1949,9 @@ document.addEventListener('change',e=>{
    case 'gearW':{if(!S.gear[d.k])break;const v=t.value.trim().replace('%','').replace(',','.');if(v===''){S.gear[d.k].w='';S.gear[d.k].read=null;break;}if(!isFinite(+v))break;S.gear[d.k].w=clamp(+v,-100,5000);break;}
    case 'itQty':{const m=d.l==='wish'?S.wish:S.items,n=Math.max(0,Math.round(+t.value||0));if(!IDB.by[d.id])break;if(n)m[d.id]=Math.min(n,999999);else delete m[d.id];break;}
    case 'itAuto':S.itAuto=t.checked;break;
+   case 'dcSel':if(d.k)S.dcSel[d.k]=t.checked;break;
+   case 'dcVal':S.dcVal=t.checked;break;
+   case 'dcWish':S.dcWish=t.checked;break;
    case 'xpNow':S.xpNow=Math.max(0,+t.value||0);break;
    case 'xph':S.xph=Math.max(0,+t.value||0);break;
    default:return;
@@ -1908,7 +1960,7 @@ document.addEventListener('change',e=>{
 });
 document.addEventListener('input',e=>{const t=e.target;if(t.id==='itQ'){UI.itq=t.value;UI.itLim=40;renderItemList();return;}if(t.id==='dbQ'){UI.q=t.value;renderDbList();}else if(t.type==='range'&&t.dataset.out){const o=$(t.dataset.out);if(o)o.textContent=t.value;}});
 document.addEventListener('error',e=>{const t=e.target;if(t&&t.classList&&t.classList.contains('iti'))t.remove();},true);
-document.addEventListener('toggle',e=>{const id=e.target.id;if(id==='itAutoBox')UI.itAutoOpen=e.target.open;if(id==='moreBox')UI.moreOpen=e.target.open;else if(id==='gearBox')UI.gearOpen=e.target.open;else if(id==='slotBox')UI.slotOpen=e.target.open;else if(['xpMeta','xpIdeal','xpCalc','xpAct','xpStats','glMore','whyBox'].includes(id))UI[id]=e.target.open;},true);
+document.addEventListener('toggle',e=>{const id=e.target.id;if(id==='itAutoBox')UI.itAutoOpen=e.target.open;if(id==='moreBox')UI.moreOpen=e.target.open;else if(id==='gearBox')UI.gearOpen=e.target.open;else if(id==='slotBox')UI.slotOpen=e.target.open;else if(['xpMeta','xpIdeal','xpCalc','xpAct','xpStats','glMore','whyBox','dcPick'].includes(id))UI[id]=e.target.open;},true);
 function applyTheme(c){UI.theme=c==='light'?'light':'dark';const r=document.documentElement;if(UI.theme==='light')r.setAttribute('data-theme','light');else r.removeAttribute('data-theme');const l=$('themeLbl');if(l)l.textContent=UI.theme==='light'?'Hell':'Dunkel';const m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content',UI.theme==='light'?'#ECEBE6':'#14161B');}
 try{applyTheme(localStorage.getItem('aotr-theme')==='light'?'light':'dark');}catch(err){applyTheme('dark');}
 window.addEventListener('hashchange',()=>{renderAll();try{window.scrollTo(0,0);}catch(err){}});
