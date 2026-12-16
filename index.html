@@ -1817,7 +1817,7 @@ function dcText(C){
   const sel=C.filter(dcOn),V=S.dcVal,kv=v=>V&&v?` (${fmtKe(v)} keys)`:'',L=[];
   const main=sel.filter(c=>c.g!=='Adds'),adds=sel.filter(c=>c.g==='Adds');
   if(main.length||adds.length){
-    L.push('## Trading');
+    L.push('__**[H] Trading**__');
     const gs={};main.forEach(c=>{(gs[c.g]=gs[c.g]||[]).push(c);});
     Object.entries(gs).map(([g,xs])=>{
       // Gear-Sets in eine Zeile: "Phoenix: Blade, Gear x2, Sheath"
@@ -1833,8 +1833,8 @@ function dcText(C){
     if(adds.length){L.push('**Adds**',adds.map(c=>c.q+' '+(c.n==='Memory Scroll'?'Scrolls':"Emperor's Keys")).join(' · '),'');}
   }
   const W=Object.entries(S.wish).filter(([id])=>IDB.by[id]);
-  if(S.dcWish&&W.length){L.push('## Looking for');W.forEach(([id,q])=>L.push(id+(q>1?' x'+q:'')+kv(itVal(IDB.by[id])*q)));L.push('');}
-  if(V&&main.length){const sum=sel.reduce((a,c)=>a+c.v*c.q,0);L.push(`-# Total ≈ ${fmtKe(sum)} keys · values: aotrevolution.com (${IDB.upd})`);}
+  if(S.dcWish&&W.length){L.push('__**[W] Looking for**__');W.forEach(([id,q])=>L.push(id+(q>1?' x'+q:'')+kv(itVal(IDB.by[id])*q)));L.push('');}
+  if(V&&main.length){const sum=sel.reduce((a,c)=>a+c.v*c.q,0);L.push(`Total ≈ ${fmtKe(sum)} keys (values: aotrevolution.com, ${IDB.upd})`);}
   while(L.length&&L[L.length-1]==='')L.pop();
   return L.join('\n');
 }
