@@ -949,6 +949,8 @@ function fix(o){
   const fc={};(r.fams||[]).forEach(n=>{if(FAM[n])fc[n]=(fc[n]||0)+1;});
   if(o.famN&&typeof o.famN==='object')for(const n in o.famN)if(fc[n])fc[n]=Math.max(fc[n],clamp(Math.round(+o.famN[n]||1),1,99));
   r.fams=Object.keys(fc);r.famN=fc;
+  // Familien gehören in den Inventar-Tab: alte Einträge aus „Mein Inventar“ dorthin übernehmen
+  Object.keys(r.items).forEach(id=>{const it=IDB.by[id];if(!it||it.g!=='Familien'||!FAM[id])return;if(!r.fams.includes(id)){r.fams.push(id);r.famN[id]=clamp(r.items[id],1,99);}else r.famN[id]=Math.max(r.famN[id]||1,clamp(r.items[id],1,99));delete r.items[id];});
   if(r.famLock&&!r.fams.includes(r.famLock))r.famLock='';
   r.inv=(r.inv||[]).filter(x=>PERK[x.n]).map(x=>({n:x.n,l:clamp(+x.l||0,0,10),on:!!x.on}));
   r.mems=(r.mems||[]).filter(n=>!n||MEM[n]);
@@ -1775,7 +1777,7 @@ function itTotals(){const man=Object.entries(S.items).reduce((a,[id,q])=>a+itVal
   const wi=Object.entries(S.wish).reduce((a,[id,q])=>a+itVal(IDB.by[id])*q,0);
   return {man,au,all:man+au,wish:wi};}
 function itSearch(){const q=(UI.itq||'').trim().toLowerCase(),gr=UI.itg||'Alle';
-  let l=IDB.list.filter(it=>(gr==='Alle'||it.g===gr)&&(!q||it.id.toLowerCase().includes(q)||it.src.toLowerCase().includes(q)));
+  let l=IDB.list.filter(it=>!(it.g==='Familien'&&S.fams.includes(it.id))&&(gr==='Alle'||it.g===gr)&&(!q||it.id.toLowerCase().includes(q)||it.src.toLowerCase().includes(q)));
   if(!q)l=l.slice().sort((a,b)=>itVal(b)-itVal(a));
   return l;}
 function renderItemList(){const box=$('itList');if(!box)return;const l=itSearch(),lim=UI.itLim||40;
@@ -1933,7 +1935,7 @@ document.addEventListener('click',e=>{
    case 'blank':if(!UI.confirmBlank){UI.confirmBlank=true;renderNote();return;}UI.confirmBlank=false;S=fix(clone(BLANK));location.hash='#build';break;
    case 'code':{const p=$('codePanel');p.hidden=!p.hidden;$('codeBtn').setAttribute('aria-expanded',String(!p.hidden));if(!p.hidden)$('codeOut').value=encode();return;}
    case 'copy':{const t=$('codeOut'),m=$('copyMsg');const fb=()=>{t.focus();t.select();m.textContent='Markiert, mit Strg+C kopieren.';};try{navigator.clipboard.writeText(t.value).then(()=>{m.textContent='Kopiert.';},fb);}catch(err){fb();}return;}
-   case 'itAdd':S.items[d.id]=(S.items[d.id]||0)+1;break;
+   case 'itAdd':{const it=IDB.by[d.id];if(it&&it.g==='Familien'&&FAM[d.id]){S.famN=S.famN||{};if(S.fams.includes(d.id))S.famN[d.id]=famCnt(d.id)+1;else{S.fams.push(d.id);S.famN[d.id]=1;}break;}S.items[d.id]=(S.items[d.id]||0)+1;break;}
    case 'itWish':if(S.wish[d.id])delete S.wish[d.id];else S.wish[d.id]=1;break;
    case 'itRm':delete (d.l==='wish'?S.wish:S.items)[d.id];break;
    case 'itGrp':UI.itg=d.v;UI.itLim=40;break;
