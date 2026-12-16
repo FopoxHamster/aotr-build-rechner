@@ -1813,38 +1813,37 @@ function dcCands(){
 const dcOn=c=>S.dcSel[c.k]!=null?S.dcSel[c.k]:c.def;
 const DC_G={'Familien':'Families','Perks':'Perks & Fragments','Serums & Shifting':'Serums & Vessels','Artefakte':'Artifacts','Anime-Kisten':'Anime Crates','Blade Burst':'Blade Burst','Scout Fashion':'Scout Fashion','Battle Pass':'Battle Pass','Events':'Events','Raids & Missionen':'Raid & Mission Drops','Markt & Waves':'Market & Waves','Gamepasses':'Gamepasses','Achievements':'Achievements','Leaderboard':'Leaderboard','Sonstiges':'Other'};
 const DC_PARTS=['Spear Equipment','Spear Gear','Blade','Gear','Sheath'];
+// Format wie die Posts, die im Trading-Channel durchgehen: alles fett, Blöcke durch Leerzeilen getrennt, keine Überschriften
 function dcText(C){
-  const sel=C.filter(dcOn),V=S.dcVal,kv=v=>V&&v?` (${fmtKe(v)} keys)`:'',L=[];
+  const sel=C.filter(dcOn),V=S.dcVal,kv=v=>V&&v?` (${fmtKe(v)} keys)`:'',B=[];
   const main=sel.filter(c=>c.g!=='Adds'),adds=sel.filter(c=>c.g==='Adds');
   if(main.length||adds.length){
-    L.push('__**[H] Trading**__');
+    B.push(['Trading']);
     const gs={};main.forEach(c=>{(gs[c.g]=gs[c.g]||[]).push(c);});
     Object.entries(gs).map(([g,xs])=>{
-      // Gear-Sets in eine Zeile: "Phoenix: Blade, Gear x2, Sheath"
-      const sets={},rows=[];
-      xs.forEach(c=>{const p=DC_PARTS.find(p=>c.n.endsWith(' '+p));if(p){const b=c.n.slice(0,-(p.length+1));(sets[b]=sets[b]||[]).push({p,c});}else rows.push({t:c.n+(c.q>1?' x'+c.q:''),v:c.v*c.q});});
-      Object.entries(sets).forEach(([b,ps])=>{if(ps.length<2){ps.forEach(({c})=>rows.push({t:c.n+(c.q>1?' x'+c.q:''),v:c.v*c.q}));return;}
+      // Gear-Sets in eine Zeile: "Phoenix Set (full) + Gear"
+      const sets={},rows=[],nm=c=>(g==='Familien'?c.n+' Family':c.n)+(c.q>1?' x'+c.q:'');
+      xs.forEach(c=>{const p=DC_PARTS.find(p=>c.n.endsWith(' '+p));if(p){const b=c.n.slice(0,-(p.length+1));(sets[b]=sets[b]||[]).push({p,c});}else rows.push({t:nm(c),v:c.v*c.q});});
+      Object.entries(sets).forEach(([b,ps])=>{if(ps.length<2){ps.forEach(({c})=>rows.push({t:nm(c),v:c.v*c.q}));return;}
         const ord=['Blade','Sheath','Gear','Spear Gear','Spear Equipment'],v=ps.reduce((a,{c})=>a+c.v*c.q,0);ps.sort((u,w)=>ord.indexOf(u.p)-ord.indexOf(w.p));
         if(ps.length===DC_PARTS.length){const ex=ps.filter(({c})=>c.q>1).map(({p,c})=>p+(c.q>2?' x'+(c.q-1):''));rows.push({t:`${b} Set (full)${ex.length?' + '+ex.join(', '):''}`,v});}
         else rows.push({t:`${b} Set: ${ps.map(({p,c})=>p+(c.q>1?' x'+c.q:'')).join(', ')}`,v});});
       rows.sort((u,w)=>w.v-u.v);
-      return {g,rows,v:rows.reduce((a,r)=>a+r.v,0)};
-    }).sort((a,b)=>b.v-a.v).forEach(({g,rows})=>{if(S.dcCompact){L.push(`**${DC_G[g]||g}:** ${rows.map(r=>r.t+kv(r.v)).join(', ')}`);return;}L.push(`**${DC_G[g]||g}**`);rows.forEach(r=>L.push(r.t+kv(r.v)));L.push('');});
-    if(adds.length){const a=adds.map(c=>c.q+' '+(c.n==='Memory Scroll'?'Scrolls':"Emperor's Keys")).join(', ');if(S.dcCompact)L.push(`**Adds:** ${a}`);else L.push('**Adds**',a,'');}
-    if(S.dcCompact)L.push('');
+      return {rows,v:rows.reduce((a,r)=>a+r.v,0)};
+    }).sort((a,b)=>b.v-a.v).forEach(({rows})=>B.push(rows.map(r=>r.t+kv(r.v))));
+    if(adds.length)B.push(['Adds: '+adds.map(c=>c.q+' '+(c.n==='Memory Scroll'?'Scrolls':"Emperor's Keys")).join(', ')]);
+    if(V&&main.length)B.push([`Total ≈ ${fmtKe(sel.reduce((a,c)=>a+c.v*c.q,0))} keys (values: aotrevolution.com, ${IDB.upd})`]);
   }
   const W=Object.entries(S.wish).filter(([id])=>IDB.by[id]);
-  if(S.dcWish&&W.length){L.push('__**[W] Looking for**__');const ws=W.map(([id,q])=>id+(q>1?' x'+q:'')+kv(itVal(IDB.by[id])*q));if(S.dcCompact)L.push(ws.join(', '));else ws.forEach(x=>L.push(x));L.push('');}
-  if(V&&main.length){const sum=sel.reduce((a,c)=>a+c.v*c.q,0);L.push(`Total ≈ ${fmtKe(sum)} keys (values: aotrevolution.com, ${IDB.upd})`);}
-  while(L.length&&L[L.length-1]==='')L.pop();
-  return L.join('\n');
+  if(S.dcWish&&W.length)B.push(['LF: '+W.map(([id,q])=>id+(q>1?' x'+q:'')+kv(itVal(IDB.by[id])*q)).join(', ')]);
+  return B.length?'**'+B.map(b=>b.join('\n')).join('\n\n')+'**':'';
 }
 function dcCard(){
   const C=dcCands(),on=C.filter(dcOn).length,txt=dcText(C),len=[...txt].length;
   const gs=[...new Set(C.map(c=>c.g))].sort((a,b)=>(a==='Adds')-(b==='Adds'));
   const grp=gs.map(g=>`<li class="dcg">${g==='Adds'?'Keys und Scrolls':esc(g)}</li>`+C.filter(c=>c.g===g).map(c=>`<li><label class="sw"><input type="checkbox" data-ch="dcSel" data-k="${esc(c.k)}" ${dcOn(c)?'checked':''}><span>${esc(c.n)}${c.q>1?' ×'+c.q:''}</span><small class="muted">${c.v?fmtK(c.v*c.q)+' Keys':''}</small></label></li>`).join('')).join('');
   return `<section class="card" id="dcCard"><div class="card-h"><h2>Für Discord</h2><small class="muted">${on} von ${C.length} drin</small></div>
-   ${C.length||Object.keys(S.wish).length?`<div class="rowgap" style="margin-bottom:10px"><label class="sw"><input type="checkbox" data-ch="dcCompact" ${S.dcCompact?'checked':''}> Kompakt</label><label class="sw"><input type="checkbox" data-ch="dcVal" ${S.dcVal?'checked':''}> Werte in Keys</label><label class="sw"><input type="checkbox" data-ch="dcWish" ${S.dcWish?'checked':''}> Wishlist als „Looking for“</label></div>
+   ${C.length||Object.keys(S.wish).length?`<div class="rowgap" style="margin-bottom:10px"><label class="sw"><input type="checkbox" data-ch="dcVal" ${S.dcVal?'checked':''}> Werte in Keys</label><label class="sw"><input type="checkbox" data-ch="dcWish" ${S.dcWish?'checked':''}> Wishlist als „LF“</label></div>
    ${C.length?`<details class="hx" id="dcPick"${UI.dcPick?' open':''} style="margin-bottom:12px"><summary>Was rein soll</summary><p class="muted" style="font-size:.82rem;margin:8px 0 0">Perks aus deinem ODM- und TS-Build sind schon raus.</p><ul class="dcl">${grp}</ul></details>`:''}
    <textarea id="dcTxt" rows="9" aria-label="Trade-Liste für Discord">${esc(txt)}</textarea>
    <div class="dcbar"><button class="btn pri" data-act="dcCopy">Kopieren</button><small class="${len>2000?'warn':'muted'}">${nf0.format(len)} / 2.000 Zeichen${len>2000?', zu lang für eine Nachricht ohne Nitro':''}</small></div>`:`<p class="muted">Trag unter „Mein Inventar“ Items ein, dann steht hier deine Trade-Liste.</p>`}</section>`;
