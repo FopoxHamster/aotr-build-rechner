@@ -1821,18 +1821,15 @@ function dcText(C){
   const main=sel.filter(c=>c.g!=='Adds'),adds=sel.filter(c=>c.g==='Adds');
   if(main.length||adds.length){
     B.push(['Trading']);
-    const gs={};main.forEach(c=>{(gs[c.g]=gs[c.g]||[]).push(c);});
-    Object.entries(gs).map(([g,xs])=>{
-      // Gear-Sets in eine Zeile: "Phoenix Set (full) + Gear"
-      const sets={},rows=[],nm=c=>(g==='Familien'?c.n+' Family':c.n)+(c.q>1?' x'+c.q:'');
-      xs.forEach(c=>{const p=DC_PARTS.find(p=>c.n.endsWith(' '+p));if(p){const b=c.n.slice(0,-(p.length+1));(sets[b]=sets[b]||[]).push({p,c});}else rows.push({t:nm(c),v:c.v*c.q});});
-      Object.entries(sets).forEach(([b,ps])=>{if(ps.length<2){ps.forEach(({c})=>rows.push({t:nm(c),v:c.v*c.q}));return;}
-        const ord=['Blade','Sheath','Gear','Spear Gear','Spear Equipment'],v=ps.reduce((a,{c})=>a+c.v*c.q,0);ps.sort((u,w)=>ord.indexOf(u.p)-ord.indexOf(w.p));
-        if(ps.length===DC_PARTS.length){const ex=ps.filter(({c})=>c.q>1).map(({p,c})=>p+(c.q>2?' x'+(c.q-1):''));rows.push({t:`${b} Set (full)${ex.length?' + '+ex.join(', '):''}`,v});}
-        else rows.push({t:`${b} Set: ${ps.map(({p,c})=>p+(c.q>1?' x'+c.q:'')).join(', ')}`,v});});
-      rows.sort((u,w)=>w.v-u.v);
-      return {rows,v:rows.reduce((a,r)=>a+r.v,0)};
-    }).sort((a,b)=>b.v-a.v).forEach(({rows})=>B.push(rows.map(r=>r.t+kv(r.v))));
+    // wenige Blöcke: Familien, Kosmetik, Serums, Sets, Artefakte, Perks
+    const blk=c=>({'Familien':'fam','Serums & Shifting':'serum','Artefakte':'art','Perks':'perk'}[c.g]||'cos');
+    const nm=c=>(c.g==='Familien'?c.n+' Family':c.n)+(c.q>1?' x'+c.q:'');
+    const sets={},rows={fam:[],cos:[],serum:[],sets:[],art:[],perk:[]};
+    main.forEach(c=>{const p=DC_PARTS.find(p=>c.n.endsWith(' '+p));if(p){const b=c.n.slice(0,-(p.length+1));(sets[b]=sets[b]||[]).push({p,c});}else rows[blk(c)].push({t:nm(c),v:c.v*c.q});});
+    Object.entries(sets).forEach(([b,ps])=>{if(ps.length<2){ps.forEach(({c})=>rows[blk(c)].push({t:nm(c),v:c.v*c.q}));return;}
+      const ord=['Blade','Sheath','Gear','Spear Gear','Spear Equipment'],v=ps.reduce((a,{c})=>a+c.v*c.q,0);ps.sort((u,w)=>ord.indexOf(u.p)-ord.indexOf(w.p));
+      const ex=ps.filter(({c})=>c.q>1).map(({p,c})=>p+(c.q>2?' x'+(c.q-1):''));rows.sets.push({t:ps.length===DC_PARTS.length?`${b} Set (full)${ex.length?' + '+ex.join(', '):''}`:`${b} Set: ${ps.map(({p,c})=>p+(c.q>1?' x'+c.q:'')).join(', ')}`,v});});
+    ['fam','cos','serum','sets','art','perk'].forEach(k=>{if(rows[k].length)B.push(rows[k].sort((u,w)=>w.v-u.v).map(r=>r.t+kv(r.v)));});
     if(adds.length)B.push(['Adds: '+adds.map(c=>c.q+' '+(c.n==='Memory Scroll'?'Scrolls':"Emperor's Keys")).join(', ')]);
     if(V&&main.length)B.push([`Total ≈ ${fmtKe(sel.reduce((a,c)=>a+c.v*c.q,0))} keys (values: aotrevolution.com, ${IDB.upd})`]);
   }
