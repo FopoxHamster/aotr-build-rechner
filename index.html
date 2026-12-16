@@ -848,7 +848,14 @@ const FTREE={Fritz:[
  {n:'Support Perk Slot',sp:7,k:'slot',cat:'sup',s:null,x:'Extra-Support-Slot (Fritz).'},
  {n:'Chaos',sp:3,k:'skill',s:null,x:'Blitz: +10 % Awakening-Bar, tötet bis zu 9 Titanen in der Nähe (121 s Cooldown).'},
  {n:"Founder's Order",sp:3,k:'skill',s:null,x:'Roar: +15 % Stats für alle Verbündeten für 20 s, 15 % HP über 2 s (156 s Cooldown).'},
- {n:'The Coordinate',sp:1,k:'pass',s:null,x:'Mitspieler bekommen 5 % deiner Awakening-Bar.'}]};
+ {n:'The Coordinate',sp:1,k:'pass',s:null,x:'Mitspieler bekommen 5 % deiner Awakening-Bar.'}],
+ Helos:[
+ {n:'Undying Hero',sp:1,k:'pass',s:null,x:'Pro Kill oder Boss-Treffer 1 Stack (max. 20): je +1 % Schaden, Crit-Schaden und DR, +0,6 % Crit-Chance. Ab 15 Stacks explodieren Angriffe.'},
+ {n:'Offense Perk Slot',sp:7,k:'slot',cat:'off',s:null,x:'Extra-Offense-Slot (Helos).'},
+ {n:'Support Perk Slot',sp:7,k:'slot',cat:'sup',s:null,x:'Extra-Support-Slot (Helos).'},
+ {n:'Avenging Execution',sp:3,k:'skill',s:null,x:'Dash in Lichtgeschwindigkeit: 2,25× Schaden, tötet bis zu 7 Titanen im Weg (42 s Cooldown).'},
+ {n:'Order: Revolution',sp:3,k:'skill',s:null,x:'125 HP, heilt bis zu 3 Verletzungen, alle Verbündeten +15 % ODM-Stats für 30 s (135 s Cooldown).'},
+ {n:'Kingslayer',sp:3,k:'skill',s:null,x:'Speerwurf mit Schockwelle: 2× Schaden, tötet bis zu 10 Titanen in der Nähe (42 s Cooldown).'}]};
 function setFamTree(fn){if(FTREE[fn]){TREES.fam={n:'Familien-Baum',fam:fn,base:FTREE[fn],L:{n:'',nodes:[]},R:{n:'',nodes:[]}};}else delete TREES.fam;}
 function famLoc(sk){const T=TREES.fam;if(!T)return null;const i=T.base.findIndex(x=>x.n===sk);return i>=0?{t:'fam',seg:'base',i,nd:T.base[i]}:null;}
 const skLoc=sk=>SKLOC[sk]||famLoc(sk);
@@ -941,7 +948,7 @@ function fix(o){
   r.titan=!!r.titan;
   const gr={};GEARK.forEach(([k])=>{const x=(r.gear&&r.gear[k])||{};gr[k]={g:clamp(Math.round(+x.g||0),0,GR.length-1),w:(k!=='cc'&&k!=='cd')||x.w===''||x.w==null||!isFinite(+x.w)?'':clamp(+x.w,-100,5000),cal:x.cal==null||!isFinite(+x.cal)?null:clamp(Math.round(+x.cal),0,GR.length-1),read:x.read==null||!isFinite(+x.read)?null:+x.read};});r.gear=gr;
   const so={};if(r.slots&&typeof r.slots==='object')for(const n in r.slots){if(!FAM[n])continue;const x=r.slots[n]||{},y={};CATS.forEach(c=>{y[c]=clamp(Math.round(+x[c]||0),0,2);});so[n]=y;}r.slots=so;
-  const fu={};if(r.famUnl&&typeof r.famUnl==='object')for(const n in r.famUnl){if(!FAM[n]||FTREE[n])continue;const x=r.famUnl[n]||{},y={};CATS.forEach(c=>{if(x[c])y[c]=true;});if(Object.keys(y).length)fu[n]=y;}r.famUnl=fu;
+  const fu={};if(r.famUnl&&typeof r.famUnl==='object')for(const n in r.famUnl){if(FTREE[n]&&!r.tree.famOwn[n]){const x=r.famUnl[n]||{};if(CATS.some(c=>x[c]))r.tree.famOwn[n]=FTREE[n].map((nd,i)=>nd.k!=='slot'||x[nd.cat]?i:-1).filter(i=>i>=0);}if(!FAM[n]||FTREE[n])continue;const x=r.famUnl[n]||{},y={};CATS.forEach(c=>{if(x[c])y[c]=true;});if(Object.keys(y).length)fu[n]=y;}r.famUnl=fu;
   return r;
 }
 function load(){try{const t=localStorage.getItem(KEY)||localStorage.getItem('aotr-build-v1');if(!t)return null;const o=JSON.parse(t);return o&&(o.v===1||o.v===2)?fix(o):null;}catch(e){return null;}}
@@ -1337,9 +1344,10 @@ function goalCaps(fn){
   const sm=a=>a.reduce((q,n)=>q+(n.sp||0),0);
   const tot=['off','sup','def'].reduce((q,t)=>{const T=TREES[t];return q+sm(T.base)+Math.min(sm(T.L.nodes),sm(T.R.nodes));},0);
   const capMax=Math.max(...PRE.map(p=>p.cap||0)),sl=slotsOf(fn);
-  const famSk=barFor(fn).filter(sk=>!skLoc(sk)&&sk!=='frei');
-  const famNeed=CATS.some(c=>(sl[c]||0)>0)||famSk.length>0;
-  return {all:tot+(famNeed?1:0)<=capMax,tot,capMax,famSk,pairs:[['off','sup'],['off','def'],['sup','def']]};
+  const famSk=barFor(fn).filter(sk=>!skLoc(sk)&&sk!=='frei'),bar=new Set(barFor(fn));
+  const famSP=FTREE[fn]?FTREE[fn].reduce((q,nd,i)=>q+(i===0||nd.k==='slot'||bar.has(nd.n)?nd.sp:0),0):0;
+  const famNeed=famSP>0||CATS.some(c=>(sl[c]||0)>0)||famSk.length>0;
+  return {all:tot+Math.max(famSP,famNeed?1:0)<=capMax,tot,capMax,famSk,famSP,pairs:[['off','sup'],['off','def'],['sup','def']]};
 }
 function renderResult(){
   const sol=CUR.sol,an=CUR.an,best=sol.best,m=sol.m,f=FAM[best.fn],a=S.arch,A=ARCH[a];
@@ -1434,7 +1442,7 @@ function renderResult(){
     <div><span class="lbl">Memories</span><div class="memlist" style="margin-top:6px">${idealMems(best.fn,Math.max(memSlots(),3)).map((x,i)=>`<span class="chip${S.mems.includes(x)?' ok':''}">${i+1}. ${esc(x)}</span>`).join('')}</div></div>
     <div><span class="lbl">Artefakte</span><p style="margin-top:4px;font-size:.88rem">${esc(A.art)}</p></div>
     <a class="lnk" href="#baum">Ganzer Skill-Baum</a></div></details>
-   <details class="card xp" id="xpIdeal"${UI.xpIdeal?' open':''}><summary><h3>Ziel-Build</h3><small class="muted">${nf0.format(Math.floor(reach+1e-6))} % erreicht</small></summary><div class="xpb"><div class="slots">${idealTiles}</div>${ideal.pair?`<p class="help">Mit ${ideal.pair.map(t=>CAT[t]).join('- und ')}-Capstone. Alle drei kosten mindestens ${goal.tot} SP und passen bei Level ${goal.capMax} nicht mehr, sobald du Familien-${goal.famSk.length?'Skills':'Slots'} nutzt.</p>`:''}</div></details>
+   <details class="card xp" id="xpIdeal"${UI.xpIdeal?' open':''}><summary><h3>Ziel-Build</h3><small class="muted">${nf0.format(Math.floor(reach+1e-6))} % erreicht</small></summary><div class="xpb"><div class="slots">${idealTiles}</div>${ideal.pair?`<p class="help">Mit ${ideal.pair.map(t=>CAT[t]).join('- und ')}-Capstone. ${goal.famSP?`Alle drei kosten mindestens ${goal.tot} SP, dazu ${goal.famSP} SP ${esc(best.fn)}-Baum, das passt nicht in Level ${goal.capMax}.`:`Alle drei kosten mindestens ${goal.tot} SP und passen bei Level ${goal.capMax} nicht mehr, sobald du Familien-${goal.famSk.length?'Skills':'Slots'} nutzt.`}</p>`:''}</div></details>
    <details class="card xp" id="xpCalc"${UI.xpCalc?' open':''}><summary><h3>Alle Werte</h3></summary><div class="xpb" style="gap:0">
     ${statHtml||'<p class="muted">Noch keine Boni.</p>'}
     ${m.bfAdd?`<div class="statrow"><span>Black Flash → Crit-Schaden</span><span>${fmtStat('cd',m.bfAdd)}</span></div>`:''}
@@ -1674,7 +1682,7 @@ function renderTree(){
   const lastBarSP=barSk.filter(o=>o.s.sp).reduce((a,o)=>Math.max(a,o.s.sp),0);
   const famSk=barFor(fn).filter(sk=>!skLoc(sk)&&sk!=='frei');
   const prio=[];
-  prio.push(itemHtml(openSlots.length?'1.':'fertig','neu',`Alle ${slotIds.length} Perk-Slots`,(openSlots.length?`${tr.tap?'Noch':'Mit'} ${allSlotsSP} SP ${tr.tap?'bis alle frei sind':'sind alle frei'}. Ein Slot ist ein ganzer Perk mehr.`:'Alle frei.')+(TREES.fam?` Die zwei ${esc(TREES.fam.fam)}-Slots im Familienbaum kosten nur 7 SP (+3 für Founder's Vengeance), also zuerst.`:'')));
+  prio.push(itemHtml(openSlots.length?'1.':'fertig','neu',`Alle ${slotIds.length} Perk-Slots`,(openSlots.length?`${tr.tap?'Noch':'Mit'} ${allSlotsSP} SP ${tr.tap?'bis alle frei sind':'sind alle frei'}. Ein Slot ist ein ganzer Perk mehr.`:'Alle frei.')+(TREES.fam?` Die ${esc(TREES.fam.fam)}-Slots im Familienbaum kosten je 7 SP (+${TREES.fam.base[0].sp} für ${esc(TREES.fam.base[0].n)}), also zuerst.`:'')));
   if(barSk.length)prio.push(itemHtml(barSk.every(o=>o.s.cls==='ok')?'fertig':'2.','neu','Meta-Skills der Leiste',barSk.map(o=>`${esc(o.sk)} (${o.s.cls==='warn'?'anderer Pfad':o.s.cls==='ok'?'✓':(tr.tap?'noch ':'ab ')+o.s.sp+' SP'})`).join(', ')+(lastBarSP?(tr.tap?`. Noch ${lastBarSP} SP bis zur vollen Leiste.`:`. Volle Leiste mit ${lastBarSP} SP.`):'.')));
   if(famSk.length)prio.push(itemHtml('früh','neu','Familien-Skills',`${famSk.map(esc).join(', ')}: sofort freischaltbar, am besten mit den Perk-Slots holen.`));
   if(an.ups.length)prio.push(itemHtml('3.','neu','Perks enhancen',an.ups.slice(0,3).map(u=>`${esc(u.x.n)} +${u.x.l} → +10 (${fmtGain(u.g10)})`).join(', ')+'. Bleibt beim Prestige.'));
@@ -1693,7 +1701,7 @@ function renderTree(){
    <div class="meter"><i style="width:${tr.total?tr.used/tr.total*100:0}%"></i></div>
    ${tr.tap&&tr.used+spOther()>spTotal()?`<p class="warnline">${tr.used+spOther()} SP angetippt, Level ${S.level} gibt aber nur ${spTotal()} SP.${spOther()?` ${spOther()} davon im Baum von ${famOtherNames()}.`:''}</p>`:''}
    ${tr.tap?`<p class="nextup">${nxt.length?`<b>Mit deinen ${tr.free} freien SP jetzt kaufen:</b> ${nxt.map(esc).join(' → ')}`:(tr.rest?`<b>Als Nächstes:</b> ${esc(nodeById(tr.plan.map(it=>it.t+':'+it.seg+':'+it.i).find(id=>!tr.bought.has(id))).nd.n)} (${tr.free?'deine '+tr.free+' SP reichen noch nicht':'keine SP frei'})`:'<b>Baum komplett.</b>')}</p>`:''}
-   <div class="kv"><span>${tr.tap?'Gekauft':'Ausgegeben'} <b>${tr.used}${tr.tap?'':' / '+tr.budget} SP</b></span><span>Knoten <b>${tr.nodes}</b></span><span>Gold <b>${nf0.format(tr.nodes*1850)}</b></span><span>Perk-Slots <b>${['off','def','sup'].filter(t=>tr.slot[t]).map(t=>CAT[t]).join(', ')||'keine'}</b></span>${spOther()?`<span>Andere Familienbäume <b>${spOther()} SP</b></span>`:''}</div>
+   <div class="kv"><span>${tr.tap?'Gekauft':'Ausgegeben'} <b>${tr.used}${tr.tap?'':' / '+tr.budget} SP</b></span><span>Knoten <b>${tr.nodes}</b></span><span>Gold <b>${nf0.format(tr.nodes*1850)}</b></span><span>Perk-Slots <b>${['off','def','sup'].filter(t=>tr.slot[t]).map(t=>CAT[t]).join(', ')||'keine'}</b></span>${spOther()?`<span>Andere Familienbäume <b>${spOther()} SP</b> (${famOtherNames()}) <button class="lnk" data-act="famOtherClear">abwählen</button></span>`:''}</div>
    ${famCtl}
    ${offFree.length?`<p class="help" style="margin-top:8px">In ${offFree.map(t=>TREES[t].n).join(', ')} ist noch nicht der Meta-Pfad gewählt.</p>`:''}
    ${offLock.length?`<p class="help" style="margin-top:8px">${offLock.map(t=>`${TREES[t].n}: ${TREES[t][S.tree.paths[t]].n} statt Meta ${TREES[t][rec[t]].n}`).join(', ')} (Umskillen 1.999 Gems).</p>`:''}
@@ -1834,6 +1842,7 @@ document.addEventListener('click',e=>{
    case 'path':S.tree.paths[d.t]=d.v;S.tree.userPath=S.tree.userPath||{};S.tree.userPath[d.t]=true;if(S.tree.mode==='tap'){const ot=d.v==='L'?'R':'L';S.tree.own=S.tree.own.filter(id=>!id.startsWith(d.t+':'+ot+':'));}touch();break;
    case 'treeMax':S.tree.budget=CUR.tree.total;touch();break;
    case 'treeMode':if(d.v==='tap'&&S.tree.mode!=='tap'){const bk=[...CUR.tree.bought.keys()];S.tree.own=bk.filter(id=>!id.startsWith('fam:'));if(TREES.fam){S.tree.famOwn=S.tree.famOwn||{};S.tree.famOwn[TREES.fam.fam]=bk.filter(id=>id.startsWith('fam:')).map(id=>+id.split(':')[2]);}S.tree.free=0;S.tree.mode='tap';}else if(d.v==='sp'&&S.tree.mode!=='sp'){S.tree.budget=CUR.tree.used+(+S.tree.free||0);S.tree.mode='sp';}touch();break;
+   case 'famOtherClear':{const fo=S.tree.famOwn||{};Object.keys(fo).forEach(n=>{if(!(TREES.fam&&TREES.fam.fam===n))delete fo[n];});touch();break;}
    case 'tapClear':S.tree.own=[];if(TREES.fam&&S.tree.famOwn)delete S.tree.famOwn[TREES.fam.fam];touch();break;
    case 'tap':{const nb=nodeById(d.id);if(!nb)break;
      if(S.tree.mode!=='tap'){const bk=[...CUR.tree.bought.keys()];S.tree.own=bk.filter(id=>!id.startsWith('fam:'));if(TREES.fam){S.tree.famOwn=S.tree.famOwn||{};S.tree.famOwn[TREES.fam.fam]=bk.filter(id=>id.startsWith('fam:')).map(id=>+id.split(':')[2]);}S.tree.free=0;S.tree.mode='tap';}
