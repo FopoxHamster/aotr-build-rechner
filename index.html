@@ -931,7 +931,7 @@ const IDB=(()=>{const [head,body]=IDB_RAW.split('\nITEMS\n');const hl=head.split
     const it={id,name:f[0],c,src:cats[c]||'',g:g4[c]||'Sonstiges',r:rars[+f[2]]||'',rk:RK[rars[+f[2]]]||'C',v:+f[3]||0,d:+f[4]||0,p:+f[5]||0,img,oc:f[7]==='oc'};
     by[id]=it;list.push(it);});
   return {upd:m?m[1]:'',sk:m?+m[2]:2.5,vk:m?+m[3]:900,by,list,groups:GRP.map(x=>x[0])};})();
-const BLANK={v:2,items:{},wish:{},dcSel:{},dcVal:false,dcWish:true,example:false,arch:'odm',prestige:0,level:1,fams:[],famLock:'',inv:[],mems:[],arts:[{a:'',s:[{k:'',v:0},{k:'',v:0}]},{a:'',s:[{k:'',v:0},{k:'',v:0}]}],talents:[],tree:{budget:0,paths:{sup:'R',off:'R',def:'R'},mode:'tap',own:[],free:0},base:{cc:5,cd:50,hp:100,spd:100},raid:false,rage:false,helos:0,quake:0,xpNow:0,xph:200000,titan:false,slots:{},famN:{},famUnl:{},gear:{}};
+const BLANK={v:2,items:{},wish:{},dcSel:{},dcVal:false,dcWish:true,dcCompact:true,example:false,arch:'odm',prestige:0,level:1,fams:[],famLock:'',inv:[],mems:[],arts:[{a:'',s:[{k:'',v:0},{k:'',v:0}]},{a:'',s:[{k:'',v:0},{k:'',v:0}]}],talents:[],tree:{budget:0,paths:{sup:'R',off:'R',def:'R'},mode:'tap',own:[],free:0},base:{cc:5,cd:50,hp:100,spd:100},raid:false,rage:false,helos:0,quake:0,xpNow:0,xph:200000,titan:false,slots:{},famN:{},famUnl:{},gear:{}};
 const clone=o=>JSON.parse(JSON.stringify(o));
 function fix(o){
   if(o&&o.v===1){o=Object.assign({},o,{v:2,fams:o.family?[o.family]:[]});}
@@ -941,7 +941,7 @@ function fix(o){
   r.tree.userPath=r.tree.userPath&&typeof r.tree.userPath==='object'?r.tree.userPath:{};
   const fo={};if(r.tree.famOwn&&typeof r.tree.famOwn==='object')for(const n in r.tree.famOwn){if(FTREE[n]&&Array.isArray(r.tree.famOwn[n]))fo[n]=[...new Set(r.tree.famOwn[n].map(Number).filter(i=>i>=0&&i<FTREE[n].length))];}r.tree.famOwn=fo;
   const cleanQ=o2=>{const q={};if(o2&&typeof o2==='object')for(const k in o2){const n=Math.round(+o2[k]||0);if(IDB.by[k]&&n>0)q[k]=Math.min(n,999999);}return q;};r.items=cleanQ(r.items);r.wish=cleanQ(r.wish);r.itAuto=r.itAuto!==false;
-  {const d={};if(r.dcSel&&typeof r.dcSel==='object')for(const k in r.dcSel)if(typeof r.dcSel[k]==='boolean'&&k.length<200)d[k]=r.dcSel[k];r.dcSel=d;r.dcVal=!!r.dcVal;r.dcWish=r.dcWish!==false;}
+  {const d={};if(r.dcSel&&typeof r.dcSel==='object')for(const k in r.dcSel)if(typeof r.dcSel[k]==='boolean'&&k.length<200)d[k]=r.dcSel[k];r.dcSel=d;r.dcVal=!!r.dcVal;r.dcWish=r.dcWish!==false;r.dcCompact=r.dcCompact!==false;}
   r.tree.own=[...new Set((Array.isArray(r.tree.own)?r.tree.own:[]).filter(nodeById))];r.tree.free=Math.max(0,Math.round(+r.tree.free||0));
   r.base=Object.assign(clone(BLANK.base),o.base||{});
   if(!Array.isArray(r.arts)||r.arts.length<2)r.arts=clone(BLANK.arts);
@@ -1829,11 +1829,12 @@ function dcText(C){
         else rows.push({t:`${b} Set: ${ps.map(({p,c})=>p+(c.q>1?' x'+c.q:'')).join(', ')}`,v});});
       rows.sort((u,w)=>w.v-u.v);
       return {g,rows,v:rows.reduce((a,r)=>a+r.v,0)};
-    }).sort((a,b)=>b.v-a.v).forEach(({g,rows})=>{L.push(`**${DC_G[g]||g}**`);rows.forEach(r=>L.push(r.t+kv(r.v)));L.push('');});
-    if(adds.length){L.push('**Adds**',adds.map(c=>c.q+' '+(c.n==='Memory Scroll'?'Scrolls':"Emperor's Keys")).join(' · '),'');}
+    }).sort((a,b)=>b.v-a.v).forEach(({g,rows})=>{if(S.dcCompact){L.push(`**${DC_G[g]||g}:** ${rows.map(r=>r.t+kv(r.v)).join(', ')}`);return;}L.push(`**${DC_G[g]||g}**`);rows.forEach(r=>L.push(r.t+kv(r.v)));L.push('');});
+    if(adds.length){const a=adds.map(c=>c.q+' '+(c.n==='Memory Scroll'?'Scrolls':"Emperor's Keys")).join(', ');if(S.dcCompact)L.push(`**Adds:** ${a}`);else L.push('**Adds**',a,'');}
+    if(S.dcCompact)L.push('');
   }
   const W=Object.entries(S.wish).filter(([id])=>IDB.by[id]);
-  if(S.dcWish&&W.length){L.push('__**[W] Looking for**__');W.forEach(([id,q])=>L.push(id+(q>1?' x'+q:'')+kv(itVal(IDB.by[id])*q)));L.push('');}
+  if(S.dcWish&&W.length){L.push('__**[W] Looking for**__');const ws=W.map(([id,q])=>id+(q>1?' x'+q:'')+kv(itVal(IDB.by[id])*q));if(S.dcCompact)L.push(ws.join(', '));else ws.forEach(x=>L.push(x));L.push('');}
   if(V&&main.length){const sum=sel.reduce((a,c)=>a+c.v*c.q,0);L.push(`Total ≈ ${fmtKe(sum)} keys (values: aotrevolution.com, ${IDB.upd})`);}
   while(L.length&&L[L.length-1]==='')L.pop();
   return L.join('\n');
@@ -1843,7 +1844,7 @@ function dcCard(){
   const gs=[...new Set(C.map(c=>c.g))].sort((a,b)=>(a==='Adds')-(b==='Adds'));
   const grp=gs.map(g=>`<li class="dcg">${g==='Adds'?'Keys und Scrolls':esc(g)}</li>`+C.filter(c=>c.g===g).map(c=>`<li><label class="sw"><input type="checkbox" data-ch="dcSel" data-k="${esc(c.k)}" ${dcOn(c)?'checked':''}><span>${esc(c.n)}${c.q>1?' ×'+c.q:''}</span><small class="muted">${c.v?fmtK(c.v*c.q)+' Keys':''}</small></label></li>`).join('')).join('');
   return `<section class="card" id="dcCard"><div class="card-h"><h2>Für Discord</h2><small class="muted">${on} von ${C.length} drin</small></div>
-   ${C.length||Object.keys(S.wish).length?`<div class="rowgap" style="margin-bottom:10px"><label class="sw"><input type="checkbox" data-ch="dcVal" ${S.dcVal?'checked':''}> Werte in Keys</label><label class="sw"><input type="checkbox" data-ch="dcWish" ${S.dcWish?'checked':''}> Wishlist als „Looking for“</label></div>
+   ${C.length||Object.keys(S.wish).length?`<div class="rowgap" style="margin-bottom:10px"><label class="sw"><input type="checkbox" data-ch="dcCompact" ${S.dcCompact?'checked':''}> Kompakt</label><label class="sw"><input type="checkbox" data-ch="dcVal" ${S.dcVal?'checked':''}> Werte in Keys</label><label class="sw"><input type="checkbox" data-ch="dcWish" ${S.dcWish?'checked':''}> Wishlist als „Looking for“</label></div>
    ${C.length?`<details class="hx" id="dcPick"${UI.dcPick?' open':''} style="margin-bottom:12px"><summary>Was rein soll</summary><p class="muted" style="font-size:.82rem;margin:8px 0 0">Perks aus deinem ODM- und TS-Build sind schon raus.</p><ul class="dcl">${grp}</ul></details>`:''}
    <textarea id="dcTxt" rows="9" aria-label="Trade-Liste für Discord">${esc(txt)}</textarea>
    <div class="dcbar"><button class="btn pri" data-act="dcCopy">Kopieren</button><small class="${len>2000?'warn':'muted'}">${nf0.format(len)} / 2.000 Zeichen${len>2000?', zu lang für eine Nachricht ohne Nitro':''}</small></div>`:`<p class="muted">Trag unter „Mein Inventar“ Items ein, dann steht hier deine Trade-Liste.</p>`}</section>`;
@@ -1974,6 +1975,7 @@ document.addEventListener('change',e=>{
    case 'itAuto':S.itAuto=t.checked;break;
    case 'dcSel':if(d.k)S.dcSel[d.k]=t.checked;break;
    case 'dcVal':S.dcVal=t.checked;break;
+   case 'dcCompact':S.dcCompact=t.checked;break;
    case 'dcWish':S.dcWish=t.checked;break;
    case 'xpNow':S.xpNow=Math.max(0,+t.value||0);break;
    case 'xph':S.xph=Math.max(0,+t.value||0);break;
