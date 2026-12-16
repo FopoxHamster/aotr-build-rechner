@@ -1187,11 +1187,12 @@ function analyze(sol){
   {const capMiss=['off','def','sup'].filter(t=>!(CUR.tree.cap&&CUR.tree.cap[t]));
    const divIn=selList(sel).filter(x=>x.p.r==='D').length;
    const divOwn=S.inv.filter(x=>PERK[x.n]&&PERK[x.n].r==='D'&&PERK[x.n].c!=='core');
-   divOwn.forEach(x=>{const c=PERK[x.n].c;if(capMiss.includes(c))todo.push({p:'hi',t:`Capstone im ${CAT[c]}-Baum für ${x.n}`,b:`Divine-Perks im ${CAT[c]}-Slot brauchen seit Update 5 den Capstone am Ende des Pfads (20 SP). Familien-Extra-Slots können keine Divine-Perks tragen.`});});
+   const capNo=!goalCaps(fn).all&&capMiss.length<=1,capSeen=new Set();
+   divOwn.forEach(x=>{const c=PERK[x.n].c;if(capSeen.has(x.n)||capNo)return;capSeen.add(x.n);if(capMiss.includes(c))todo.push({p:'hi',t:`Capstone im ${CAT[c]}-Baum für ${x.n}`,b:`Divine-Perks im ${CAT[c]}-Slot brauchen seit Update 5 den Capstone am Ende des Pfads (20 SP). Familien-Extra-Slots können keine Divine-Perks tragen.`});});
    if(S.prestige>=3&&!S.inv.some(x=>PERK[x.n]&&PERK[x.n].r==='D')){const best=PERKS.filter(p=>p.r==='D').map(p=>({p,g:pct(tryInsert(fn,sel,{n:p.n,l:0,p},ctx,P0).gain)})).filter(o=>isFinite(o.g)&&o.g>0).sort((u,v)=>v.g-u.g)[0];
      todo.push({p:'mid',t:'Divine-Perks auf Freedom farmen',b:`Freedom braucht Prestige 3 und Ø Gear-Stufe S-. Dort droppen Divine-Fragmente; 3 Fragmente + 5 Mio. Gold = sicherer Craft.${best?` Für dich am stärksten: ${best.p.n} (${fmtGain(best.g)} schon auf +0).`:' Body-Divines (Mankind\'s Strongest) gehen ohne Capstone.'}`});}
    if(capMiss.length<3&&false)void 0;}
-  todo.push({p:'info',t:'ODM-Gear upgraden',b:`${gearNext()?'Als Nächstes: '+gearNextTxt()+'. ':''}Reihenfolge für ${ARCH[a].n}: ${gearPrio().map(gearName).join(' → ')}. Wird beim Prestige zurückgesetzt, also kurz vorher nicht mehr reinbuttern.`});
+  if(gearNext())todo.push({p:'info',t:'ODM-Gear upgraden',b:`${gearNext()?'Als Nächstes: '+gearNextTxt()+'. ':''}Reihenfolge für ${ARCH[a].n}: ${gearPrio().map(gearName).join(' → ')}. Wird beim Prestige zurückgesetzt, also kurz vorher nicht mehr reinbuttern.`});
   const ord={hi:0,mid:1,info:2};todo.sort((u,v)=>ord[u.p]-ord[v.p]);
   const famDups=sol.noFam?[]:S.fams.filter(n=>famCnt(n)>1).map(n=>({F:FAM[n],n:famCnt(n),best:n===fn}));
   const feed=[],keepTrade=[];
@@ -1405,7 +1406,7 @@ function renderResult(){
     if(an.famWant.length)list+=itemHtml(fmtGain(an.famWant[0].g),'',`Familie ${esc(an.famWant[0].F.n)} ${tierB(an.famWant[0].F.t)}`,an.famWant[0].F.r==='S'?'nur über Achievements':'Tauschwert '+tradeVal('fam',an.famWant[0].F));
     list+='<li class="asub">Abgeben</li>';
     const give=an.giveP.filter(o=>o.c.p.r!=='C');
-    list+=give.map(o=>itemHtml(isFinite(o.loss)?fmtGain(o.loss):'0 %','bad',`${esc(o.c.n)} +${o.c.l} ${rarChip(o.c.p.r)}`,`${isFinite(o.loss)?`Selbst auf +10 im besten Slot: ${fmtGain(o.loss)} Build-Score. `:''}${esc(o.why)} Tauschwert: ${tradeVal('perk',o.c.p)}.`)).join('');
+    list+=give.map(o=>{const nofit=isFinite(o.loss)&&o.loss<=-99.5;return itemHtml(nofit?'passt nicht':isFinite(o.loss)?fmtGain(o.loss):'0 %','bad',`${esc(o.c.n)} +${o.c.l} ${rarChip(o.c.p.r)}`,`${nofit?`Passt bei dir in keinen Slot${o.c.p.r==='D'?`: Divine im ${CAT[o.c.p.c]}-Slot braucht den Capstone`:''}. `:isFinite(o.loss)?`Selbst auf +10 im besten Slot: ${fmtGain(o.loss)} Build-Score. `:''}${nofit?'':esc(o.why)+' '}Tauschwert: ${tradeVal('perk',o.c.p)}.`);}).join('');
     list+=an.famDups.map(o=>itemHtml('Kopie','neu',`Familie ${esc(o.F.n)} ×${o.n}`,`${o.n-1} ${o.n-1===1?'Kopie':'Kopien'} frei · Tauschwert ${tradeVal('fam',o.F)} pro Stück`)).join('');
     list+=an.giveF.filter(o=>o.g<=0).map(o=>itemHtml(fmtGain(o.g),o.g<-0.5?'bad':'neu',`Familie ${esc(o.F.n)}${famCnt(o.F.n)>1?' ×'+famCnt(o.F.n):''} ${tierB(o.F.t)}`,`Statt ${esc(best.fn)}: ${fmtGain(o.g)} Build-Score${o.other.length?' · brauchst du nur für '+o.other.join(' oder '):''} · Tauschwert ${tradeVal('fam',o.F)}`)).join('');
     if(!give.length&&!an.famDups.length&&!an.giveF.some(o=>o.g<=0))list+='<li class="empty">Nichts Überflüssiges.</li>';
