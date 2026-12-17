@@ -1816,22 +1816,29 @@ const dcOn=c=>S.dcSel[c.k]!=null?S.dcSel[c.k]:c.def;
 const DC_G={'Familien':'Families','Perks':'Perks & Fragments','Serums & Shifting':'Serums & Vessels','Artefakte':'Artifacts','Anime-Kisten':'Anime Crates','Blade Burst':'Blade Burst','Scout Fashion':'Scout Fashion','Battle Pass':'Battle Pass','Events':'Events','Raids & Missionen':'Raid & Mission Drops','Markt & Waves':'Market & Waves','Gamepasses':'Gamepasses','Achievements':'Achievements','Leaderboard':'Leaderboard','Sonstiges':'Other'};
 const DC_PARTS=['Spear Equipment','Spear Gear','Blade','Gear','Sheath'];
 // Format wie die Posts, die im Trading-Channel durchgehen: alles fett, Blöcke durch Leerzeilen getrennt, keine Überschriften
+// Format wie die Posts, die im Trading-Channel durchgehen: alles fett, keine Überschriften mit #
+// Kompakt: eine Zeile pro Block ("Families: Helos x3, Fritz"), sonst ein Item pro Zeile mit Leerzeilen dazwischen
 function dcText(C){
-  const sel=C.filter(dcOn),V=S.dcVal,kv=v=>V&&v?` (${fmtKe(v)} keys)`:'',B=[];
+  const sel=C.filter(dcOn),V=S.dcVal,K=S.dcCompact,kv=v=>V&&v?` (${fmtKe(v)} keys)`:'',B=[];
   const main=sel.filter(c=>c.g!=='Adds'),adds=sel.filter(c=>c.g==='Adds');
   if(main.length||adds.length){
-    B.push(['Trading']);
     // wenige Blöcke: Familien, Kosmetik, Serums, Sets, Artefakte, Perks
     const blk=c=>({'Familien':'fam','Serums & Shifting':'serum','Artefakte':'art','Perks':'perk'}[c.g]||'cos');
-    const nm=c=>(c.g==='Familien'?c.n+' Family':c.n)+(c.q>1?' x'+c.q:'');
+    const LBL={fam:'Families',cos:'Cosmetics',serum:'Serums & Vessels',sets:'Sets',art:'Artifacts',perk:'Perks'};
+    const nm=c=>(c.g==='Familien'&&!K?c.n+' Family':c.n)+(c.q>1?' x'+c.q:'');
     const sets={},rows={fam:[],cos:[],serum:[],sets:[],art:[],perk:[]};
     main.forEach(c=>{const p=DC_PARTS.find(p=>c.n.endsWith(' '+p));if(p){const b=c.n.slice(0,-(p.length+1));(sets[b]=sets[b]||[]).push({p,c});}else rows[blk(c)].push({t:nm(c),v:c.v*c.q});});
     Object.entries(sets).forEach(([b,ps])=>{if(ps.length<2){ps.forEach(({c})=>rows[blk(c)].push({t:nm(c),v:c.v*c.q}));return;}
       const ord=['Blade','Sheath','Gear','Spear Gear','Spear Equipment'],v=ps.reduce((a,{c})=>a+c.v*c.q,0);ps.sort((u,w)=>ord.indexOf(u.p)-ord.indexOf(w.p));
-      const ex=ps.filter(({c})=>c.q>1).map(({p,c})=>p+(c.q>2?' x'+(c.q-1):''));rows.sets.push({t:ps.length===DC_PARTS.length?`${b} Set (full)${ex.length?' + '+ex.join(', '):''}`:`${b} Set: ${ps.map(({p,c})=>p+(c.q>1?' x'+c.q:'')).join(', ')}`,v});});
-    ['fam','cos','serum','sets','art','perk'].forEach(k=>{if(rows[k].length)B.push(rows[k].sort((u,w)=>w.v-u.v).map(r=>r.t+kv(r.v)));});
-    if(adds.length)B.push(['Adds: '+adds.map(c=>c.q+' '+(c.n==='Memory Scroll'?'Scrolls':"Emperor's Keys")).join(', ')]);
-    if(V&&main.length)B.push([`Total ≈ ${fmtKe(sel.reduce((a,c)=>a+c.v*c.q,0))} keys (values: aotrevolution.com, ${IDB.upd})`]);
+      const ex=ps.filter(({c})=>c.q>1).map(({p,c})=>p+(c.q>2?' x'+(c.q-1):'')),full=ps.length===DC_PARTS.length;
+      const parts=ps.map(({p,c})=>p+(c.q>1?' x'+c.q:'')).join(', ');
+      rows.sets.push({t:K?(full?`${b} Set (full${ex.length?' + '+ex.join(', '):''})`:`${b} (${parts})`):(full?`${b} Set (full)${ex.length?' + '+ex.join(', '):''}`:`${b} Set: ${parts}`),v});});
+    const ks=['fam','cos','serum','sets','art','perk'].filter(k=>rows[k].length).map(k=>[k,rows[k].sort((u,w)=>w.v-u.v).map(r=>r.t+kv(r.v))]);
+    const tail=[];
+    if(adds.length)tail.push('Adds: '+adds.map(c=>c.q+' '+(c.n==='Memory Scroll'?'Scrolls':"Emperor's Keys")).join(', '));
+    if(V&&main.length)tail.push(`Total ≈ ${fmtKe(sel.reduce((a,c)=>a+c.v*c.q,0))} keys (values: aotrevolution.com, ${IDB.upd})`);
+    if(K)B.push(['Trading',...ks.map(([k,xs])=>`${LBL[k]}: ${xs.join(', ')}`),...tail]);
+    else{B.push(['Trading']);ks.forEach(([,xs])=>B.push(xs));tail.forEach(t=>B.push([t]));}
   }
   const W=Object.entries(S.wish).filter(([id])=>IDB.by[id]);
   if(S.dcWish&&W.length)B.push(['LF: '+W.map(([id,q])=>id+(q>1?' x'+q:'')+kv(itVal(IDB.by[id])*q)).join(', ')]);
@@ -1842,7 +1849,7 @@ function dcCard(){
   const gs=[...new Set(C.map(c=>c.g))].sort((a,b)=>(a==='Adds')-(b==='Adds'));
   const grp=gs.map(g=>`<li class="dcg">${g==='Adds'?'Keys und Scrolls':esc(g)}</li>`+C.filter(c=>c.g===g).map(c=>`<li><label class="sw"><input type="checkbox" data-ch="dcSel" data-k="${esc(c.k)}" ${dcOn(c)?'checked':''}><span>${esc(c.n)}${c.q>1?' ×'+c.q:''}</span><small class="muted">${c.v?fmtK(c.v*c.q)+' Keys':''}</small></label></li>`).join('')).join('');
   return `<section class="card" id="dcCard"><div class="card-h"><h2>Für Discord</h2><small class="muted">${on} von ${C.length} drin</small></div>
-   ${C.length||Object.keys(S.wish).length?`<div class="rowgap" style="margin-bottom:10px"><label class="sw"><input type="checkbox" data-ch="dcVal" ${S.dcVal?'checked':''}> Werte in Keys</label><label class="sw"><input type="checkbox" data-ch="dcWish" ${S.dcWish?'checked':''}> Wishlist als „LF“</label></div>
+   ${C.length||Object.keys(S.wish).length?`<div class="rowgap" style="margin-bottom:10px"><label class="sw"><input type="checkbox" data-ch="dcCompact" ${S.dcCompact?'checked':''}> Kompakt</label><label class="sw"><input type="checkbox" data-ch="dcVal" ${S.dcVal?'checked':''}> Werte in Keys</label><label class="sw"><input type="checkbox" data-ch="dcWish" ${S.dcWish?'checked':''}> Wishlist als „LF“</label></div>
    ${C.length?`<details class="hx" id="dcPick"${UI.dcPick?' open':''} style="margin-bottom:12px"><summary>Was rein soll</summary><p class="muted" style="font-size:.82rem;margin:8px 0 0">Perks aus deinem ODM- und TS-Build sind schon raus.</p><ul class="dcl">${grp}</ul></details>`:''}
    <textarea id="dcTxt" rows="9" aria-label="Trade-Liste für Discord">${esc(txt)}</textarea>
    <div class="dcbar"><button class="btn pri" data-act="dcCopy">Kopieren</button><small class="${len>2000?'warn':'muted'}">${nf0.format(len)} / 2.000 Zeichen${len>2000?', zu lang für eine Nachricht ohne Nitro':''}</small></div>`:`<p class="muted">Trag unter „Mein Inventar“ Items ein, dann steht hier deine Trade-Liste.</p>`}</section>`;
